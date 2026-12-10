@@ -1,0 +1,38 @@
+@page "/admin/dashboard"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+
+<PageTitle>Administrator dashboard</PageTitle>
+<h1>Administrator dashboard</h1>
+
+@if (counts is not null)
+{
+    <dl class="row row-cols-1 row-cols-sm-2 g-3">
+        @foreach (var (label, value) in counts)
+        {
+            <div class="col">
+                <div class="border rounded p-3">
+                    <dt>@label</dt>
+                    <dd class="fs-3 mb-0">@value</dd>
+                </div>
+            </div>
+        }
+    </dl>
+}
+
+@code {
+    private (string Label, int Value)[]? counts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        counts =
+        [
+            ("Open requests", await Db.ServiceRequests.CountAsync(request => request.IsOpen)),
+            ("Jobs scheduled today", await Db.LawnJobs.CountAsync(job =>
+                job.ScheduledDate == today && job.Status == LawnJobStatus.Scheduled)),
+            ("Completed jobs", await Db.LawnJobs.CountAsync(job => job.Status == LawnJobStatus.Completed)),
+            ("Unpaid invoices", await Db.Invoices.CountAsync(invoice => !invoice.IsPaid))
+        ];
+    }
+}

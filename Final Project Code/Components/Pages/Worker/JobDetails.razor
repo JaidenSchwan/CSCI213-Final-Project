@@ -1,0 +1,104 @@
+@page "/worker/jobs/{JobId:int}"
+@attribute [Authorize(Roles = AccountRole.Worker)]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Job details</PageTitle>
+<h1>Job details</h1>
+<p><a href="/worker/jobs">Back to assigned jobs</a></p>
+
+@if (job is not null)
+{
+    <dl>
+        <dt>Service</dt><dd>@job.ServiceName</dd>
+        <dt>Scheduled date</dt><dd>@job.ScheduledDate.ToString("D")</dd>
+        <dt>Service address</dt><dd>@job.ServiceAddress</dd>
+        <dt>Status</dt><dd>@(job.Status == LawnJobStatus.InProgress ? "In progress" : job.Status.ToString())</dd>
+        <dt>Customer</dt><dd>@job.Customer.FullName</dd>
+        <dt>Customer contact</dt><dd>@(job.Customer.PhoneNumber ?? job.Customer.Email)</dd>
+    </dl>
+
+    <h2>Property conditions</h2>
+    @if (job.ConditionReports.Count == 0)
+    {
+        <p>No conditions have been reported.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var report in job.ConditionReports)
+            {
+                <li><strong>@report.ReportedAt.ToLocalTime().ToString("g")</strong> — @report.Description</li>
+            }
+        </ul>
+    }
+    <EditForm Model="Input" FormName="condition-report" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <div class="mb-3">
+            <label for="condition-description" class="form-label">Condition description</label>
+            <InputTextArea id="condition-description" class="form-control" rows="3" maxlength="1000" @bind-Value="Input.Description" />
+            <ValidationMessage For="@(() => Input.Description)" />
+        </div>
+        <button type="submit" class="btn btn-primary">Save condition report</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int JobId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+    [SupplyParameterFromForm] private ConditionInput Input { get; set; } = null!;
+
+    private LawnJob? job;
+    private string? workerId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        workerId = Users.GetUserId((await AuthenticationState).User);
+        job = workerId is null ? null : await Db.LawnJobs.AsNoTracking()
+            .Include(item => item.Customer)
+            .Include(item => item.ConditionReports.OrderByDescending(report => report.ReportedAt))
+            .SingleOrDefaultAsync(item => item.Id == JobId && item.WorkerId == workerId);
+        if (job is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (workerId is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        // Check the assignment in the same transaction that inserts the report.
+        await using var transaction = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (!await Db.LawnJobs.AnyAsync(item => item.Id == JobId && item.WorkerId == workerId))
+        {
+            job = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        Db.JobConditionReports.Add(new JobConditionReport
+        {
+            LawnJobId = JobId,
+            WorkerId = workerId,
+            ReportedAt = DateTimeOffset.UtcNow,
+            Description = Input.Description.Trim()
+        });
+        await Db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        Navigation.NavigateTo($"/worker/jobs/{JobId}");
+    }
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private sealed class ConditionInput
+    {
+        [Required(ErrorMessage = "Enter a condition description."), StringLength(1000)]
+        public string Description { get; set; } = "";
+    }
+}

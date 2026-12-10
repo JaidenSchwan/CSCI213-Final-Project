@@ -1,0 +1,90 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Final_Project.Data;
+
+public sealed class ApplicationUser : IdentityUser
+{
+    public string FullName { get; set; } = "";
+    public string ServiceAddress { get; set; } = "";
+}
+
+public static class AccountRole
+{
+    public const string Customer = "Customer";
+    public const string Worker = "Worker";
+    public const string Administrator = "Administrator";
+
+    public static readonly string[] All = [Customer, Worker, Administrator];
+}
+
+public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
+    public DbSet<LawnJob> LawnJobs => Set<LawnJob>();
+    public DbSet<JobConditionReport> JobConditionReports => Set<JobConditionReport>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>().HasIndex(user => user.NormalizedEmail).IsUnique()
+            .HasFilter("[NormalizedEmail] IS NOT NULL");
+
+        builder.Entity<LawnJob>().HasIndex(job => job.ServiceRequestId).IsUnique();
+        builder.Entity<Invoice>().HasIndex(invoice => invoice.LawnJobId).IsUnique();
+        builder.Entity<LawnJob>().HasOne(job => job.Worker).WithMany()
+            .HasForeignKey(job => job.WorkerId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<LawnJob>().HasOne(job => job.Customer).WithMany()
+            .HasForeignKey(job => job.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<JobConditionReport>().HasOne(report => report.Worker).WithMany()
+            .HasForeignKey(report => report.WorkerId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class ServiceRequest
+{
+    public int Id { get; set; }
+    public bool IsOpen { get; set; } = true;
+}
+
+public sealed class LawnJob
+{
+    public int Id { get; set; }
+    public string WorkerId { get; set; } = "";
+    public ApplicationUser Worker { get; set; } = null!;
+    public string CustomerId { get; set; } = "";
+    public ApplicationUser Customer { get; set; } = null!;
+    public string ServiceName { get; set; } = "";
+    public string ServiceAddress { get; set; } = "";
+    public DateOnly ScheduledDate { get; set; }
+    public LawnJobStatus Status { get; set; } = LawnJobStatus.Scheduled;
+    public int ServiceRequestId { get; set; }
+    public ServiceRequest ServiceRequest { get; set; } = null!;
+    public List<JobConditionReport> ConditionReports { get; set; } = [];
+}
+
+public enum LawnJobStatus { Scheduled, InProgress, Completed, Cancelled }
+
+public sealed class JobConditionReport
+{
+    public int Id { get; set; }
+    public int LawnJobId { get; set; }
+    public LawnJob LawnJob { get; set; } = null!;
+    public string WorkerId { get; set; } = "";
+    public ApplicationUser Worker { get; set; } = null!;
+    public DateTimeOffset ReportedAt { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+    public string Description { get; set; } = "";
+}
+
+public sealed class Invoice
+{
+    public int Id { get; set; }
+    public int LawnJobId { get; set; }
+    public LawnJob LawnJob { get; set; } = null!;
+    public bool IsPaid { get; set; }
+}
