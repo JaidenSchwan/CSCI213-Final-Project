@@ -196,6 +196,94 @@ namespace Final_Project.Data.Migrations
                     b.ToTable("LawnJobs");
                 });
 
+            modelBuilder.Entity("Final_Project.Data.LawnService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LawnServices");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Mowing of the full lawn, with clippings cleaned off walkways.",
+                            IsActive = true,
+                            Name = "Lawn Mowing",
+                            Price = 45m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Treatment of weeds across the lawn and garden edges.",
+                            IsActive = true,
+                            Name = "Weed Control",
+                            Price = 65m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Fertilizer application to keep the lawn healthy and green.",
+                            IsActive = true,
+                            Name = "Fertilization",
+                            Price = 60m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Clearing snow from driveways and walkways during winter.",
+                            IsActive = true,
+                            Name = "Snow Removal (seasonal)",
+                            Price = 75m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Raking and hauling away fallen leaves in the fall.",
+                            IsActive = true,
+                            Name = "Leaf Removal (seasonal)",
+                            Price = 80m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Core aeration to loosen soil and help roots grow.",
+                            IsActive = true,
+                            Name = "Lawn Aeration",
+                            Price = 90m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Trimming around obstacles and edging along sidewalks and beds.",
+                            IsActive = true,
+                            Name = "Lawn Trimming and Edging",
+                            Price = 40m
+                        });
+                });
+
             modelBuilder.Entity("Final_Project.Data.ServiceRequest", b =>
                 {
                     b.Property<int>("Id")

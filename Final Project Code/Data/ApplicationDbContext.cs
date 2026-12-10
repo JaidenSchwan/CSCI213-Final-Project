@@ -26,7 +26,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<LawnJob> LawnJobs => Set<LawnJob>();
     public DbSet<JobConditionReport> JobConditionReports => Set<JobConditionReport>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
-
+    public DbSet<LawnService> LawnServices => Set<LawnService>(); 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -41,6 +41,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasForeignKey(job => job.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<JobConditionReport>().HasOne(report => report.Worker).WithMany()
             .HasForeignKey(report => report.WorkerId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<LawnService>().HasData(LawnService.StartingServices);   // new
+
     }
 }
 
