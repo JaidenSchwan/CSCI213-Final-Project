@@ -1,42 +1,48 @@
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="/">GreenLawn Care</a>
-    </div>
-</div>
+<header class="site-nav">
+    <div class="nav-container">
+        <a class="navbar-brand" href="/" aria-label="GreenLawn Care home">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span>GreenLawn <strong>Care</strong></span>
+        </a>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+        <input id="navigation-toggle" type="checkbox" title="Navigation menu" class="navbar-toggler" />
+        <label for="navigation-toggle" class="nav-toggle" aria-label="Toggle navigation">
+            <span></span><span></span><span></span>
+        </label>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column" aria-label="Main navigation">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
+        <div class="nav-scrollable">
+            <nav class="nav" aria-label="Main navigation">
+                <div class="nav-item">
+                    <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
+                </div>
+                <AuthorizeView Roles="@AccountRole.Customer">
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="/customer/account">My account</NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="@AccountRole.Worker">
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="/worker/jobs">Assigned jobs</NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView Roles="@AccountRole.Administrator">
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="/admin/dashboard">Administrator dashboard</NavLink>
+                    </div>
+                </AuthorizeView>
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="nav-item nav-account">
+                            <NavLink class="nav-link" href="/account/logout">Sign out</NavLink>
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        <div class="nav-item nav-account">
+                            <NavLink class="nav-link" href="/account/login">Sign in</NavLink>
+                        </div>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </nav>
         </div>
-        <AuthorizeView Roles="@AccountRole.Customer">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/customer/account">My account</NavLink>
-            </div>
-        </AuthorizeView>
-        <AuthorizeView Roles="@AccountRole.Worker">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/worker/jobs">Assigned jobs</NavLink>
-            </div>
-        </AuthorizeView>
-        <AuthorizeView Roles="@AccountRole.Administrator">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/admin/dashboard">Administrator dashboard</NavLink>
-            </div>
-        </AuthorizeView>
-        <AuthorizeView>
-            <Authorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="/account/logout">Sign out</NavLink>
-                </div>
-            </Authorized>
-            <NotAuthorized>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="/account/login">Sign in</NavLink>
-                </div>
-            </NotAuthorized>
-        </AuthorizeView>
-    </nav>
-</div>
+    </div>
+</header>
