@@ -1,23 +1,15 @@
 is_global = true
 build_property.TargetFramework = net10.0
-build_property.TargetFramework = net10.0
-build_property.TargetPlatformMinVersion = 
-build_property.TargetPlatformMinVersion = 
-build_property.UsingMicrosoftNETSdkWeb = true
-build_property.UsingMicrosoftNETSdkWeb = true
-build_property.ProjectTypeGuids = 
-build_property.ProjectTypeGuids = 
-build_property.InvariantGlobalization = 
-build_property.InvariantGlobalization = 
-build_property.PlatformNeutralAssembly = 
-build_property.PlatformNeutralAssembly = 
-build_property.EnforceExtendedAnalyzerRules = 
-build_property.EnforceExtendedAnalyzerRules = 
-build_property._SupportedPlatformList = Linux,macOS,Windows
-build_property._SupportedPlatformList = Linux,macOS,Windows
 build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v10.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
 build_property.EntryPointFilePath = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
 build_property.RootNamespace = Final_Project
 build_property.RootNamespace = Final_Project
 build_property.ProjectDir = C:\Users\HadePC\source\repos\CSCI213-Final-Project\Final Project Code\
@@ -33,34 +25,6 @@ build_property.EnableCodeStyleSeverity =
 
 [C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/App.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/AccessDenied.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XEFjY2Vzc0RlbmllZC5yYXpvcg==
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/CustomerAccount.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XEN1c3RvbWVyQWNjb3VudC5yYXpvcg==
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/ForgotPassword.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XEZvcmdvdFBhc3N3b3JkLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/Login.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XExvZ2luLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/Logout.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XExvZ291dC5yYXpvcg==
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Account/ResetPassword.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBY2NvdW50XFJlc2V0UGFzc3dvcmQucmF6b3I=
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Admin/Dashboard.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pblxEYXNoYm9hcmQucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Counter.razor]
@@ -81,14 +45,6 @@ build_metadata.AdditionalFiles.CssScope =
 
 [C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Weather.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXZWF0aGVyLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Worker/AssignedJobs.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXb3JrZXJcQXNzaWduZWRKb2JzLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Pages/Worker/JobDetails.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXb3JrZXJcSm9iRGV0YWlscy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/HadePC/source/repos/CSCI213-Final-Project/Final Project Code/Components/Routes.razor]
