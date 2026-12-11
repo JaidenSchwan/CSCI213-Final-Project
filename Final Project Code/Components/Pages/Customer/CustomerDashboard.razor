@@ -1,0 +1,63 @@
+﻿@page "/customer/dashboard"
+
+<PageTitle>Customer Dashboard</PageTitle>
+
+<h1>Customer Dashboard</h1>
+
+<p>Welcome to Green Lawn Care!</p>
+<p>Select an option below to manage your lawn care services.</p>
+
+<div class="row g-3">
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>Available Services</h4>
+            <p>View available lawn care services and pricing.</p>
+            <a href="/customer/services" class="btn btn-success">
+                View Services
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>Request a Service</h4>
+			<p><AvailableServices />Submit a new lawn care service request.</p>
+            <a href="/customer/request" class="btn btn-success">
+                Request Service
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>My Appointments</h4>
+            <p>View upcoming and past appointments.</p>
+            <a href="/customer/appointments" class="btn btn-success">
+                View Appointments
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>My Invoices</h4>
+            <p>View invoices and payment statuses.</p>
+            <a href="/customer/invoices" class="btn btn-success">
+                View Invoices
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h4>My Account</h4>
+            <p>View and update your account information.</p>
+            <a href="/customer/account" class="btn btn-success">
+                Manage Account
+            </a>
+        </div>
+    </div>
+
+</div>
+
