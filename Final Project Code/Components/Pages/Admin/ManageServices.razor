@@ -1,0 +1,100 @@
+﻿@page "/admin/services"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+@* GLC-7: Manage lawn care services and pricing *@
+
+<PageTitle>Manage services</PageTitle>
+<h1>Manage services</h1>
+
+@if (Added)
+{
+    <p class="alert alert-success" role="status">Service added.</p>
+}
+@if (Saved)
+{
+    <p class="alert alert-success" role="status">Service updated.</p>
+}
+
+@if (services.Count == 0)
+{
+    <p>No services yet. Add one below.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Service</th><th>Description</th><th>Price</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var service in services)
+                {
+                    <tr>
+                        <td>@service.Name</td>
+                        <td>@service.Description</td>
+                        <td>@service.Price.ToString("C")</td>
+                        <td>@(service.IsActive ? "Active" : "Inactive")</td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="@($"/admin/services/{service.Id}")">Edit</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h4 mt-4">Add a service</h2>
+<EditForm Model="Input" FormName="add-service" OnValidSubmit="AddAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="mb-3">
+        <label for="service-name" class="form-label">Name</label>
+        <InputText id="service-name" class="form-control" @bind-Value="Input.Name" />
+    </div>
+    <div class="mb-3">
+        <label for="service-description" class="form-label">Description</label>
+        <InputTextArea id="service-description" class="form-control" @bind-Value="Input.Description" />
+    </div>
+    <div class="mb-3">
+        <label for="service-price" class="form-label">Price ($)</label>
+        <InputNumber id="service-price" class="form-control" step="0.01" @bind-Value="Input.Price" />
+    </div>
+    <button class="btn btn-primary" type="submit">Add service</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm(FormName = "add-service")] private ServiceInput Input { get; set; } = new();
+    [SupplyParameterFromQuery] private bool Added { get; set; }
+    [SupplyParameterFromQuery] private bool Saved { get; set; }
+    private List<LawnService> services = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        services = await Db.LawnServices.AsNoTracking()
+            .OrderByDescending(service => service.IsActive).ThenBy(service => service.Name)
+            .ToListAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        Db.LawnServices.Add(new LawnService
+        {
+            Name = Input.Name.Trim(),
+            Description = Input.Description.Trim(),
+            Price = Input.Price!.Value
+        });
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo("/admin/services?added=true");
+    }
+
+    public sealed class ServiceInput
+    {
+        [Required, StringLength(100)]
+        public string Name { get; set; } = "";
+        [Required, StringLength(500)]
+        public string Description { get; set; } = "";
+        [Required, Range(0.01, 100000, ErrorMessage = "Price must be more than $0.")]
+        public decimal? Price { get; set; }
+    }
+}
