@@ -1,0 +1,180 @@
+﻿@page "/admin/jobs"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+
+@* GLC-8: Schedule lawn care jobs and assign them to workers *@
+
+<PageTitle>Schedule jobs</PageTitle>
+<h1>Schedule jobs</h1>
+
+@if (Scheduled)
+{
+    <p class="alert alert-success" role="status">Job scheduled. It now shows in the worker's job list.</p>
+}
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="alert alert-danger" role="alert">@errorMessage</p>
+}
+
+<h2 class="h4 mt-3">Schedule a new job</h2>
+<EditForm Model="Input" FormName="schedule-job" OnValidSubmit="ScheduleAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label for="job-customer" class="form-label">Customer</label>
+        <InputSelect id="job-customer" class="form-select" @bind-Value="Input.CustomerId">
+            <option value="">-- Choose a customer --</option>
+            @foreach (var customer in customers)
+            {
+                <option value="@customer.Id">@customer.FullName (@customer.Email)</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label for="job-service" class="form-label">Service</label>
+        <InputSelect id="job-service" class="form-select" @bind-Value="Input.ServiceId">
+            <option value="">-- Choose a service --</option>
+            @foreach (var service in services)
+            {
+                <option value="@service.Id">@service.Name (@service.Price.ToString("C"))</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label for="job-date" class="form-label">Date</label>
+        <InputDate id="job-date" class="form-control" @bind-Value="Input.ScheduledDate" />
+    </div>
+
+    <div class="mb-3">
+        <label for="job-worker" class="form-label">Lawn care worker</label>
+        <InputSelect id="job-worker" class="form-select" @bind-Value="Input.WorkerId">
+            <option value="">-- Choose a worker --</option>
+            @foreach (var worker in workers)
+            {
+                <option value="@worker.Id">@worker.FullName</option>
+            }
+        </InputSelect>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Schedule job</button>
+</EditForm>
+
+<h2 class="h4 mt-5">Scheduled jobs</h2>
+@if (jobs.Count == 0)
+{
+    <p>No jobs scheduled yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Date</th><th>Customer</th><th>Service</th><th>Address</th><th>Worker</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var job in jobs)
+                {
+                    <tr>
+                        <td>@job.ScheduledDate.ToString("MMM d, yyyy")</td>
+                        <td>@job.Customer.FullName</td>
+                        <td>@job.ServiceName</td>
+                        <td>@job.ServiceAddress</td>
+                        <td>@job.Worker.FullName</td>
+                        <td>@job.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromForm(FormName = "schedule-job")] private ScheduleInput Input { get; set; } = new();
+    [SupplyParameterFromQuery] private bool Scheduled { get; set; }
+
+    private List<ApplicationUser> customers = [];
+    private List<ApplicationUser> workers = [];
+    private List<LawnService> services = [];
+    private List<LawnJob> jobs = [];
+    private string? errorMessage;
+
+    // Runs every time the page loads, including right before a form submit,
+    // so the dropdown lists are always filled in.
+    protected override async Task OnInitializedAsync()
+    {
+        customers = (await UserManager.GetUsersInRoleAsync(AccountRole.Customer))
+            .OrderBy(user => user.FullName).ToList();
+        workers = (await UserManager.GetUsersInRoleAsync(AccountRole.Worker))
+            .OrderBy(user => user.FullName).ToList();
+        services = await Db.LawnServices.AsNoTracking()
+            .Where(service => service.IsActive)
+            .OrderBy(service => service.Name)
+            .ToListAsync();
+        jobs = await Db.LawnJobs.AsNoTracking()
+            .Include(job => job.Customer)
+            .Include(job => job.Worker)
+            .OrderBy(job => job.ScheduledDate)
+            .ToListAsync();
+    }
+
+    private async Task ScheduleAsync()
+    {
+        // Acceptance criterion 2: invalid job info -> not saved, error shown
+        var customer = customers.FirstOrDefault(user => user.Id == Input.CustomerId);
+        var worker = workers.FirstOrDefault(user => user.Id == Input.WorkerId);
+        var service = services.FirstOrDefault(item => item.Id == Input.ServiceId);
+
+        if (customer is null || worker is null || service is null)
+        {
+            errorMessage = "Please choose a valid customer, service, and worker.";
+            return;
+        }
+
+        if (Input.ScheduledDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            errorMessage = "The job date can't be in the past.";
+            return;
+        }
+
+        // LawnJob needs a ServiceRequest, so the admin's booking creates one
+        // that is already closed (it's being handled by this job).
+        var request = new ServiceRequest { IsOpen = false };
+
+        // Acceptance criterion 1: save the job so it shows in the worker's list
+        Db.LawnJobs.Add(new LawnJob
+        {
+            CustomerId = customer.Id,
+            WorkerId = worker.Id,
+            ServiceName = service.Name,
+            ServiceAddress = string.IsNullOrWhiteSpace(customer.ServiceAddress)
+                ? "(no address on file)"
+                : customer.ServiceAddress,
+            ScheduledDate = Input.ScheduledDate!.Value,
+            Status = LawnJobStatus.Scheduled,
+            ServiceRequest = request
+        });
+        await Db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/admin/jobs?scheduled=true");
+    }
+
+    public sealed class ScheduleInput
+    {
+        [Required(ErrorMessage = "Choose a customer.")]
+        public string CustomerId { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a service.")]
+        public int? ServiceId { get; set; }
+
+        [Required(ErrorMessage = "Choose a date.")]
+        public DateOnly? ScheduledDate { get; set; }
+
+        [Required(ErrorMessage = "Choose a worker.")]
+        public string WorkerId { get; set; } = "";
+    }
+}
