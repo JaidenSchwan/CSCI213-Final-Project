@@ -1,0 +1,127 @@
+﻿@page "/admin/accounts/{Id}"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject UserManager<ApplicationUser> Users
+@inject NavigationManager Navigation
+
+@* GLC-6: Update a customer or employee account *@
+
+<PageTitle>Edit account</PageTitle>
+<h1>Edit account</h1>
+
+@if (notFound)
+{
+    <p class="alert alert-warning" role="alert">That account doesn't exist.</p>
+    <a href="/admin/accounts">Back to accounts</a>
+}
+else if (Input is not null)
+{
+    <p class="text-muted">Account type: <strong>@role</strong></p>
+
+    @if (error is not null)
+    {
+        <p class="alert alert-danger" role="alert">@error</p>
+    }
+
+    <EditForm Model="Input" FormName="edit-account" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label for="edit-name" class="form-label">Full name</label>
+            <InputText id="edit-name" class="form-control" @bind-Value="Input.FullName" />
+        </div>
+        <div class="mb-3">
+            <label for="edit-email" class="form-label">Email</label>
+            <InputText id="edit-email" type="email" class="form-control" @bind-Value="Input.Email" />
+        </div>
+        <div class="mb-3">
+            <label for="edit-phone" class="form-label">Phone</label>
+            <InputText id="edit-phone" type="tel" class="form-control" @bind-Value="Input.Phone" />
+        </div>
+        <div class="mb-3">
+            <label for="edit-address" class="form-label">Service address</label>
+            <InputText id="edit-address" class="form-control" @bind-Value="Input.Address" />
+        </div>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <a class="btn btn-link" href="/admin/accounts">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    [SupplyParameterFromForm(FormName = "edit-account")] private EditInput? Input { get; set; }
+
+    private ApplicationUser? user;
+    private string role = "";
+    private bool notFound;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await Users.FindByIdAsync(Id);
+        if (user is null)
+        {
+            notFound = true;
+            return;
+        }
+
+        role = (await Users.GetRolesAsync(user)).FirstOrDefault() ?? "No role";
+
+        Input ??= new EditInput
+        {
+            FullName = user.FullName,
+            Email = user.Email ?? "",
+            Phone = user.PhoneNumber,
+            Address = user.ServiceAddress
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (user is null || Input is null)
+        {
+            return;
+        }
+
+        var email = Input.Email.Trim();
+        var emailChanged = !string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase);
+        if (emailChanged && await Users.FindByEmailAsync(email) is not null)
+        {
+            error = "Another account already uses this email.";
+            return;
+        }
+
+        user.FullName = Input.FullName.Trim();
+        user.Email = email;
+        user.PhoneNumber = string.IsNullOrWhiteSpace(Input.Phone) ? null : Input.Phone.Trim();
+        user.ServiceAddress = Input.Address?.Trim() ?? "";
+        if (emailChanged)
+        {
+            // Signs the person out on their next request so they log in with the new email
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
+
+        var result = await Users.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            error = string.Join(" ", result.Errors.Select(item => item.Description));
+            return;
+        }
+
+        Navigation.NavigateTo("/admin/accounts?saved=true");
+    }
+
+    public sealed class EditInput
+    {
+        [Required(ErrorMessage = "Full name is required."), StringLength(100)]
+        public string FullName { get; set; } = "";
+
+        [Required(ErrorMessage = "Email is required."), EmailAddress, StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Phone, StringLength(30)]
+        public string? Phone { get; set; }
+
+        [StringLength(200)]
+        public string? Address { get; set; }
+    }
+}

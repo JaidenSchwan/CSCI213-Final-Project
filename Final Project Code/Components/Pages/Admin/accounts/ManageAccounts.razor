@@ -1,0 +1,182 @@
+﻿@page "/admin/accounts"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject UserManager<ApplicationUser> Users
+@inject RoleManager<IdentityRole> Roles
+@inject NavigationManager Navigation
+
+@* GLC-6: Manage customer and employee accounts (create + view; editing is in EditAccount.razor) *@
+
+<PageTitle>Manage accounts</PageTitle>
+<h1>Manage accounts</h1>
+
+@if (Created)
+{
+    <p class="alert alert-success" role="status">Account created.</p>
+}
+@if (Saved)
+{
+    <p class="alert alert-success" role="status">Account updated.</p>
+}
+@if (error is not null)
+{
+    <p class="alert alert-danger" role="alert">@error</p>
+}
+
+@foreach (var role in AccountRole.All)
+{
+    var people = accounts.Where(account => account.Role == role).ToList();
+    <h2 class="h4 mt-4">@(role)s (@people.Count)</h2>
+    @if (people.Count == 0)
+    {
+        <p>No @role.ToLower() accounts yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr><th>Name</th><th>Email</th><th>Phone</th><th>Service address</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var account in people)
+                    {
+                        <tr>
+                            <td>@account.User.FullName</td>
+                            <td>@account.User.Email</td>
+                            <td>@account.User.PhoneNumber</td>
+                            <td>@account.User.ServiceAddress</td>
+                            <td><a class="btn btn-sm btn-outline-primary" href="@($"/admin/accounts/{account.User.Id}")">Edit</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+<h2 class="h4 mt-5">Create an account</h2>
+<EditForm Model="Input" FormName="create-account" OnValidSubmit="CreateAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="mb-3">
+        <label for="account-role" class="form-label">Account type</label>
+        <InputSelect id="account-role" class="form-select" @bind-Value="Input.Role">
+            <option value="">-- Choose a type --</option>
+            <option value="@AccountRole.Customer">Customer</option>
+            <option value="@AccountRole.Worker">Lawn care worker</option>
+            <option value="@AccountRole.Administrator">Administrator</option>
+        </InputSelect>
+    </div>
+    <div class="mb-3">
+        <label for="account-name" class="form-label">Full name</label>
+        <InputText id="account-name" class="form-control" @bind-Value="Input.FullName" />
+    </div>
+    <div class="mb-3">
+        <label for="account-email" class="form-label">Email</label>
+        <InputText id="account-email" type="email" class="form-control" @bind-Value="Input.Email" />
+    </div>
+    <div class="mb-3">
+        <label for="account-phone" class="form-label">Phone (optional)</label>
+        <InputText id="account-phone" type="tel" class="form-control" @bind-Value="Input.Phone" />
+    </div>
+    <div class="mb-3">
+        <label for="account-address" class="form-label">Service address (customers)</label>
+        <InputText id="account-address" class="form-control" @bind-Value="Input.Address" />
+    </div>
+    <div class="mb-3">
+        <label for="account-password" class="form-label">Temporary password</label>
+        <InputText id="account-password" type="password" class="form-control" autocomplete="new-password" @bind-Value="Input.Password" />
+        <div class="form-text">At least 6 characters with an uppercase letter, a lowercase letter, a number, and a symbol.</div>
+    </div>
+    <button class="btn btn-primary" type="submit">Create account</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm(FormName = "create-account")] private CreateInput Input { get; set; } = new();
+    [SupplyParameterFromQuery] private bool Created { get; set; }
+    [SupplyParameterFromQuery] private bool Saved { get; set; }
+
+    private List<(ApplicationUser User, string Role)> accounts = [];
+    private string? error;
+
+    // Acceptance criterion 1 (view): load every user, grouped by role
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var role in AccountRole.All)
+        {
+            foreach (var user in (await Users.GetUsersInRoleAsync(role)).OrderBy(user => user.FullName))
+            {
+                accounts.Add((user, role));
+            }
+        }
+    }
+
+    // Acceptance criterion 1 (create): same steps as Jaiden's create-account command
+    private async Task CreateAsync()
+    {
+        if (!AccountRole.All.Contains(Input.Role))
+        {
+            error = "Choose an account type.";
+            return;
+        }
+
+        var email = Input.Email.Trim();
+        if (await Users.FindByEmailAsync(email) is not null)
+        {
+            error = "An account with this email already exists.";
+            return;
+        }
+
+        if (!await Roles.RoleExistsAsync(Input.Role))
+        {
+            await Roles.CreateAsync(new IdentityRole(Input.Role));
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = Guid.NewGuid().ToString("N"),
+            Email = email,
+            FullName = Input.FullName.Trim(),
+            PhoneNumber = string.IsNullOrWhiteSpace(Input.Phone) ? null : Input.Phone.Trim(),
+            ServiceAddress = Input.Address?.Trim() ?? ""
+        };
+
+        var result = await Users.CreateAsync(user, Input.Password);
+        if (!result.Succeeded)
+        {
+            error = string.Join(" ", result.Errors.Select(item => item.Description));
+            return;
+        }
+
+        var roleResult = await Users.AddToRoleAsync(user, Input.Role);
+        if (!roleResult.Succeeded)
+        {
+            await Users.DeleteAsync(user); // don't leave an account with no role
+            error = string.Join(" ", roleResult.Errors.Select(item => item.Description));
+            return;
+        }
+
+        Navigation.NavigateTo("/admin/accounts?created=true");
+    }
+
+    public sealed class CreateInput
+    {
+        [Required(ErrorMessage = "Choose an account type.")]
+        public string Role { get; set; } = "";
+
+        [Required(ErrorMessage = "Full name is required."), StringLength(100)]
+        public string FullName { get; set; } = "";
+
+        [Required(ErrorMessage = "Email is required."), EmailAddress, StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Phone, StringLength(30)]
+        public string? Phone { get; set; }
+
+        [StringLength(200)]
+        public string? Address { get; set; }
+
+        [Required(ErrorMessage = "A temporary password is required.")]
+        public string Password { get; set; } = "";
+    }
+}
