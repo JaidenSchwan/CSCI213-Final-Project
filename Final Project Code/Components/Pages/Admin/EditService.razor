@@ -1,0 +1,91 @@
+﻿@page "/admin/services/{Id:int}"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+@* GLC-7: Edit one service's details, price, or active status *@
+
+<PageTitle>Edit service</PageTitle>
+<h1>Edit service</h1>
+
+@if (notFound)
+{
+    <p class="alert alert-warning" role="alert">That service doesn't exist.</p>
+    <a href="/admin/services">Back to services</a>
+}
+else if (Input is not null)
+{
+    <EditForm Model="Input" FormName="edit-service" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label for="service-name" class="form-label">Name</label>
+            <InputText id="service-name" class="form-control" @bind-Value="Input.Name" />
+        </div>
+        <div class="mb-3">
+            <label for="service-description" class="form-label">Description</label>
+            <InputTextArea id="service-description" class="form-control" @bind-Value="Input.Description" />
+        </div>
+        <div class="mb-3">
+            <label for="service-price" class="form-label">Price ($)</label>
+            <InputNumber id="service-price" class="form-control" step="0.01" @bind-Value="Input.Price" />
+        </div>
+        <div class="form-check mb-3">
+            <InputCheckbox id="service-active" class="form-check-input" @bind-Value="Input.IsActive" />
+            <label for="service-active" class="form-check-label">Active (customers can request this service)</label>
+        </div>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <a class="btn btn-link" href="/admin/services">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromForm(FormName = "edit-service")] private EditInput? Input { get; set; }
+    private LawnService? service;
+    private bool notFound;
+
+    protected override async Task OnInitializedAsync()
+    {
+        service = await Db.LawnServices.FindAsync(Id);
+        if (service is null)
+        {
+            notFound = true;
+            return;
+        }
+
+        Input ??= new EditInput
+        {
+            Name = service.Name,
+            Description = service.Description,
+            Price = service.Price,
+            IsActive = service.IsActive
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (service is null || Input is null)
+        {
+            return;
+        }
+
+        service.Name = Input.Name.Trim();
+        service.Description = Input.Description.Trim();
+        service.Price = Input.Price!.Value;
+        service.IsActive = Input.IsActive;
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo("/admin/services?saved=true");
+    }
+
+    public sealed class EditInput
+    {
+        [Required, StringLength(100)]
+        public string Name { get; set; } = "";
+        [Required, StringLength(500)]
+        public string Description { get; set; } = "";
+        [Required, Range(0.01, 100000, ErrorMessage = "Price must be more than $0.")]
+        public decimal? Price { get; set; }
+        public bool IsActive { get; set; }
+    }
+}
