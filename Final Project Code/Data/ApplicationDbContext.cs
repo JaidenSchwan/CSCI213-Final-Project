@@ -88,5 +88,17 @@ public sealed class Invoice
     public int Id { get; set; }
     public int LawnJobId { get; set; }
     public LawnJob LawnJob { get; set; } = null!;
+
+    [Precision(10, 2)]
+    public decimal Amount { get; set; }
+
+    [Precision(10, 2)]
+    public decimal AmountPaid { get; set; }
+
+    public DateOnly IssuedDate { get; set; }
+    public DateOnly? PaidDate { get; set; }
     public bool IsPaid { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public decimal Balance => Amount - AmountPaid;
 }
