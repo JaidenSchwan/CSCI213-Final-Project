@@ -4,7 +4,6 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject NavigationManager Navigation
 
-@* GLC-8: Schedule lawn care jobs and assign them to workers *@
 
 <PageTitle>Schedule jobs</PageTitle>
 <h1>Schedule jobs</h1>
@@ -74,7 +73,7 @@ else
     <div class="table-responsive">
         <table class="table">
             <thead>
-                <tr><th>Date</th><th>Customer</th><th>Service</th><th>Address</th><th>Worker</th><th>Status</th></tr>
+                <tr><th>Date</th><th>Customer</th><th>Service</th><th>Address</th><th>Worker</th><th>Status</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var job in jobs)
@@ -86,6 +85,15 @@ else
                         <td>@job.ServiceAddress</td>
                         <td>@job.Worker.FullName</td>
                         <td>@job.Status</td>
+                        <td>
+                            @if (job.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress)
+                            {
+                                <form method="post" @formname="@($"complete-{job.Id}")" @onsubmit="() => CompleteAsync(job.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-sm btn-outline-success" type="submit">Mark completed</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -161,6 +169,16 @@ else
         await Db.SaveChangesAsync();
 
         Navigation.NavigateTo("/admin/jobs?scheduled=true");
+    }
+
+    // Lets the admin mark a job completed so it can be invoiced (GLC-9)
+    private async Task CompleteAsync(int jobId)
+    {
+        var job = await Db.LawnJobs.FindAsync(jobId);
+        if (job is null) return;
+        job.Status = LawnJobStatus.Completed;
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo("/admin/jobs");
     }
 
     public sealed class ScheduleInput
