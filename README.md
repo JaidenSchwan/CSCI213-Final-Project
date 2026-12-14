@@ -14,7 +14,7 @@ $project = 'Final Project Code/Final Project.csproj'
 dotnet run --project $project -- db-update
 
 $env:GREENLAWN_ACCOUNT_PASSWORD = Read-Host 'Initial account password' -MaskInput
-dotnet run --project $project -- create-account Worker worker@example.test 'Example Worker'
+dotnet run --project $project -- create-account Administrator admin@example.test 'Example Administrator'
 Remove-Item Env:GREENLAWN_ACCOUNT_PASSWORD
 
 dotnet run --project $project --launch-profile https
@@ -22,9 +22,15 @@ dotnet run --project $project --launch-profile https
 
 Use `Customer`, `Worker`, or `Administrator` when provisioning an account.
 Give each account its own password. The application sends each role to its
-own page after sign-in. The worker job list and administrator counts use the
-database. Service request entry, job assignment, and invoice management
-screens are still pending.
+own page after sign-in. Run db-update again after pulling new migrations.
+
+For an end-to-end review, create a worker under Accounts, register a customer
+from the sign-in page, and submit a service request. In the administrator's
+Jobs page, choose Schedule on the open request and assign the worker. As that
+worker, open the job, report a condition, and complete it with work notes.
+Create an invoice under Invoices and check the customer's appointments and
+invoice balance. The dashboard counts change as requests close and invoices
+are paid.
 
 ### Password reset email
 
@@ -34,3 +40,11 @@ that accepts STARTTLS. The default port is 587. Override it with
 `GreenLawn__Smtp__Port` if needed. Supply `GreenLawn__Smtp__Username` and
 `GreenLawn__Smtp__Password` through local configuration or environment
 variables if the mail server requires authentication.
+
+### Integration checks
+
+From the repository root on Windows with LocalDB, run
+`dotnet run --project GreenLawn.SmokeTests`. The checks use a temporary
+database with a unique name, create sample accounts, and remove the database
+when finished. They submit the app's forms through ASP.NET Core's test server.
+Password recovery uses an Identity token directly and does not send email.
