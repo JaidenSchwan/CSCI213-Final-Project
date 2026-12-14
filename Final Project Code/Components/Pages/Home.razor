@@ -1,8 +1,59 @@
 @page "/"
 
 <PageTitle>GreenLawn Care</PageTitle>
-<h1>GreenLawn Care</h1>
-<p>Use your account to manage your profile, view assigned lawn care jobs, or review business activity.</p>
-<AuthorizeView>
-    <NotAuthorized><p><a href="/account/login">Sign in to GreenLawn Care</a></p></NotAuthorized>
-</AuthorizeView>
+<section class="home-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">NEIGHBORHOOD LAWN CARE</p>
+        <h1>Good yards<br />start here.</h1>
+        <p class="hero-description">A well-kept lawn makes coming home feel even better. GreenLawn Care keeps service simple, dependable, and close to home.</p>
+        <AuthorizeView>
+            <NotAuthorized>
+                <a class="btn btn-primary" href="/account/login">Sign in to your account <span aria-hidden="true">&rarr;</span></a>
+            </NotAuthorized>
+            <Authorized>
+                <p class="hero-welcome">Welcome back. Your GreenLawn account is ready.</p>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+    <div class="hero-stamp" aria-hidden="true">
+        <span>GOOD GRASS.</span>
+        <strong>GOOD<br />NEIGHBORS.</strong>
+        <span>GREENLAWN CARE</span>
+    </div>
+</section>
+
+<section class="portal-section" aria-labelledby="portal-heading">
+    <div class="section-heading">
+        <p class="eyebrow">YOUR GREENLAWN PORTAL</p>
+        <h2 id="portal-heading">Everything in its place.</h2>
+    </div>
+    <div class="portal-grid">
+        <article class="portal-card">
+            <span class="portal-number">01</span>
+            <h3>Customer account</h3>
+            <p>Keep your contact details and service address up to date.</p>
+            <AuthorizeView Roles="@AccountRole.Customer">
+                <Authorized><a href="/customer/account">Manage your account <span aria-hidden="true">&rarr;</span></a></Authorized>
+                <NotAuthorized><a href="/account/login">Sign in to continue <span aria-hidden="true">&rarr;</span></a></NotAuthorized>
+            </AuthorizeView>
+        </article>
+        <article class="portal-card">
+            <span class="portal-number">02</span>
+            <h3>Field team</h3>
+            <p>Check your schedule and keep every assigned job moving.</p>
+            <AuthorizeView Roles="@AccountRole.Worker">
+                <Authorized><a href="/worker/jobs">View assigned jobs <span aria-hidden="true">&rarr;</span></a></Authorized>
+                <NotAuthorized><a href="/account/login">Sign in to continue <span aria-hidden="true">&rarr;</span></a></NotAuthorized>
+            </AuthorizeView>
+        </article>
+        <article class="portal-card">
+            <span class="portal-number">03</span>
+            <h3>Business overview</h3>
+            <p>Review requests, scheduled work, completed jobs, and invoices.</p>
+            <AuthorizeView Roles="@AccountRole.Administrator">
+                <Authorized><a href="/admin/dashboard">Open dashboard <span aria-hidden="true">&rarr;</span></a></Authorized>
+                <NotAuthorized><a href="/account/login">Sign in to continue <span aria-hidden="true">&rarr;</span></a></NotAuthorized>
+            </AuthorizeView>
+        </article>
+    </div>
+</section>

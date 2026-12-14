@@ -306,10 +306,30 @@ namespace Final_Project.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CustomerId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<bool>("IsOpen")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("LawnServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PropertyType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("RequestedDate")
+                        .HasColumnType("date");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("LawnServiceId");
 
                     b.ToTable("ServiceRequests");
                 });
@@ -502,6 +522,21 @@ namespace Final_Project.Data.Migrations
                     b.Navigation("ServiceRequest");
 
                     b.Navigation("Worker");
+                });
+
+            modelBuilder.Entity("Final_Project.Data.ServiceRequest", b =>
+                {
+                    b.HasOne("Final_Project.Data.ApplicationUser", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId");
+
+                    b.HasOne("Final_Project.Data.LawnService", "LawnService")
+                        .WithMany()
+                        .HasForeignKey("LawnServiceId");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("LawnService");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

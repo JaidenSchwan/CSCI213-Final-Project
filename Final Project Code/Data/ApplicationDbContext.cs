@@ -49,6 +49,20 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 public sealed class ServiceRequest
 {
     public int Id { get; set; }
+
+    public string? CustomerId { get; set; }
+    public ApplicationUser? Customer { get; set; }
+
+    public int? LawnServiceId { get; set; }
+    public LawnService? LawnService { get; set; }
+
+    public DateOnly? RequestedDate { get; set; }
+
+    public string? PropertyType { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(500)]
+    public string? Notes { get; set; }
+
     public bool IsOpen { get; set; } = true;
 }
 

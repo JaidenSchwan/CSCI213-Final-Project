@@ -1,0 +1,80 @@
+﻿@page "/customer/appointments"
+@using Final_Project.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize(Roles = AccountRole.Customer)]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+
+@* US-04: View customer appointments *@
+
+<PageTitle>My Appointments</PageTitle>
+
+<h1>My Appointments</h1>
+
+<p>View your upcoming and past lawn care appointments.</p>
+
+@if (appointments.Count == 0)
+{
+    <p>You do not have any scheduled appointments.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <th>Scheduled Date</th>
+                    <th>Service Address</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var appointment in appointments)
+                {
+                    <tr>
+                        <td>@appointment.ServiceName</td>
+                        <td>@appointment.ScheduledDate.ToString("d")</td>
+                        <td>@appointment.ServiceAddress</td>
+                        <td>
+                            @(appointment.Status == LawnJobStatus.InProgress
+                                ? "In Progress"
+                                : appointment.Status.ToString())
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a href="/customer/dashboard" class="btn btn-secondary">
+    Back to Dashboard
+</a>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
+    private List<LawnJob> appointments = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Get the logged-in customer's ID.
+        var customerId = Users.GetUserId((await AuthenticationState).User);
+
+        // Retrieve only appointments belonging to this customer.
+        if (customerId is not null)
+        {
+            appointments = await Db.LawnJobs
+                .AsNoTracking()
+                .Where(job => job.CustomerId == customerId)
+                .OrderBy(job => job.ScheduledDate)
+                .ToListAsync();
+        }
+    }
+}

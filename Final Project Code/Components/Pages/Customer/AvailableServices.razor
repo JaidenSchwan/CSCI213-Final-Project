@@ -1,0 +1,64 @@
+﻿@page "/customer/services"
+@using Final_Project.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = AccountRole.Customer)]
+@inject ApplicationDbContext Db
+
+@* US-02: View available lawn care services *@
+
+<PageTitle>Available Services</PageTitle>
+
+<h1>Available Lawn Care Services</h1>
+
+<p>Browse our available lawn care services and pricing.</p>
+
+@if (services.Count == 0)
+{
+    <p>No services are currently available.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <th>Description</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var service in services)
+                {
+                    <tr>
+                        <td>@service.Name</td>
+                        <td>@service.Description</td>
+                        <td>@service.Price.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <a href="/customer/request" class="btn btn-success">
+        Request a Service
+    </a>
+}
+
+<a href="/customer/dashboard" class="btn btn-secondary">
+    Back to Dashboard
+</a>
+
+@code {
+    private List<LawnService> services = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        services = await Db.LawnServices.AsNoTracking()
+            .Where(service => service.IsActive)
+            .OrderBy(service => service.Name)
+            .ToListAsync();
+    }
+}
+
