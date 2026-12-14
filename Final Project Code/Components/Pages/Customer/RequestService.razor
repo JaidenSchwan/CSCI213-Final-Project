@@ -18,7 +18,7 @@
 
 <p>Complete the form below to request a lawn care service.</p>
 
-@if (Submitted)
+@if (Submitted && !HttpMethods.IsPost(HttpContext.Request.Method))
 {
     <div class="alert alert-success">
         Your service request was successfully submitted.
@@ -99,6 +99,7 @@
 </EditForm>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState
         { get; set; } = null!;

@@ -64,13 +64,14 @@ else
 </EditForm>
 
 @code {
-    [SupplyParameterFromForm(FormName = "add-service")] private ServiceInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "add-service")] private ServiceInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Added { get; set; }
     [SupplyParameterFromQuery] private bool Saved { get; set; }
     private List<LawnService> services = [];
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         services = await Db.LawnServices.AsNoTracking()
             .OrderByDescending(service => service.IsActive).ThenBy(service => service.Name)
             .ToListAsync();

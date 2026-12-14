@@ -110,6 +110,7 @@ namespace Final_Project.Data.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<decimal>("AmountPaid")
+                        .IsConcurrencyToken()
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 

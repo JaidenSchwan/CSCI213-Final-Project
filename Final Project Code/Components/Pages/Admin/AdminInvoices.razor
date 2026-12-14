@@ -99,7 +99,7 @@ else
 }
 
 @code {
-    [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Created { get; set; }
 
     private List<Invoice> invoices = [];
@@ -108,6 +108,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         // Unpaid first, then newest first
         invoices = await Db.Invoices.AsNoTracking()
             .Include(invoice => invoice.LawnJob).ThenInclude(job => job.Customer)
@@ -154,7 +155,15 @@ else
             IssuedDate = DateOnly.FromDateTime(DateTime.Today),
             IsPaid = false
         });
-        await Db.SaveChangesAsync();
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            error = "This job has already been invoiced. Refresh the invoice list.";
+            return;
+        }
         Navigation.NavigateTo("/admin/invoices?created=true");
     }
 

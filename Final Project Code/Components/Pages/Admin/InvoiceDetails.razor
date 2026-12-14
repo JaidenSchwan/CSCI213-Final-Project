@@ -17,6 +17,10 @@ else
 {
     <h1>Invoice #@invoice.Id</h1>
 
+    @if (Changed)
+    {
+        <p class="alert alert-warning" role="alert">The balance changed. Review the latest payment before trying again.</p>
+    }
     @if (Paid)
     {
         <p class="alert alert-success" role="status">Payment recorded.</p>
@@ -59,7 +63,8 @@ else
 
 @code {
     [Parameter] public int Id { get; set; }
-    [SupplyParameterFromForm(FormName = "record-payment")] private PaymentInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "record-payment")] private PaymentInput Input { get; set; } = null!;
+    [SupplyParameterFromQuery] private bool Changed { get; set; }
     [SupplyParameterFromQuery] private bool Paid { get; set; }
 
     private Invoice? invoice;
@@ -67,6 +72,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         invoice = await Db.Invoices
             .Include(item => item.LawnJob).ThenInclude(job => job.Customer)
             .Include(item => item.LawnJob).ThenInclude(job => job.Worker)
@@ -92,7 +98,15 @@ else
             invoice.IsPaid = true; // keeps the dashboard's "Unpaid invoices" count right
             invoice.PaidDate = DateOnly.FromDateTime(DateTime.Today);
         }
-        await Db.SaveChangesAsync();
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            Navigation.NavigateTo($"/admin/invoices/{Id}?changed=true");
+            return;
+        }
         Navigation.NavigateTo($"/admin/invoices/{invoice.Id}?paid=true");
     }
 

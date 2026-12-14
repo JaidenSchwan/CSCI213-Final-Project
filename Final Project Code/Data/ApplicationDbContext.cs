@@ -107,6 +107,7 @@ public sealed class Invoice
     public decimal Amount { get; set; }
 
     [Precision(10, 2)]
+    [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
     public decimal AmountPaid { get; set; }
 
     public DateOnly IssuedDate { get; set; }

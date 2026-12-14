@@ -102,7 +102,7 @@ else
 }
 
 @code {
-    [SupplyParameterFromForm(FormName = "schedule-job")] private ScheduleInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "schedule-job")] private ScheduleInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Scheduled { get; set; }
 
     private List<ApplicationUser> customers = [];
@@ -115,6 +115,7 @@ else
     // so the dropdown lists are always filled in.
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         customers = (await UserManager.GetUsersInRoleAsync(AccountRole.Customer))
             .OrderBy(user => user.FullName).ToList();
         workers = (await UserManager.GetUsersInRoleAsync(AccountRole.Worker))

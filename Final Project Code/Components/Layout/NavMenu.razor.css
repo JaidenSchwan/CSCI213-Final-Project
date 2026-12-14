@@ -101,7 +101,7 @@
     display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1160px) {
     .nav-container {
         min-height: 68px;
         padding: 0 18px;
@@ -114,6 +114,7 @@
     }
 
     .navbar-toggler {
+        display: block;
         position: absolute;
         width: 1px;
         height: 1px;
