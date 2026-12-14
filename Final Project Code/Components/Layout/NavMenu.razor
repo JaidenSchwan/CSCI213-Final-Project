@@ -11,12 +11,16 @@
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
         </div>
+      
         <AuthorizeView Roles="@AccountRole.Customer">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="/customer/account">My account</NavLink>
-            </div>
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="/customer/dashboard">Customer dashboard</NavLink>
+    </div>
+    <div class="nav-item px-3">
+        <NavLink class="nav-link" href="/customer/account">My account</NavLink>
+    </div>
+</AuthorizeView>
 
-        </AuthorizeView>
         <AuthorizeView Roles="@AccountRole.Worker">
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="/worker/jobs">Assigned jobs</NavLink>
@@ -26,6 +30,9 @@
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="/admin/dashboard">Administrator dashboard</NavLink>
             </div>
+
+
+
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="/admin/services">Manage services</NavLink>
             </div>

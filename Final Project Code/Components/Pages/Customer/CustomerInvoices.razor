@@ -1,0 +1,83 @@
+﻿@page "/customer/invoices"
+@using Final_Project.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize(Roles = AccountRole.Customer)]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+
+@* US-05: View customer invoices *@
+
+<PageTitle>My Invoices</PageTitle>
+
+<h1>My Invoices</h1>
+
+<p>View your lawn care invoices and payment statuses.</p>
+
+@if (invoices.Count == 0)
+{
+    <p>You do not have any invoices.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Service</th>
+                    <th>Issued Date</th>
+                    <th>Total Amount</th>
+                    <th>Amount Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var invoice in invoices)
+                {
+                    <tr>
+                        <td>@invoice.Id</td>
+                        <td>@invoice.LawnJob.ServiceName</td>
+                        <td>@invoice.IssuedDate.ToString("d")</td>
+                        <td>@invoice.Amount.ToString("C")</td>
+                        <td>@invoice.AmountPaid.ToString("C")</td>
+                        <td>@invoice.Balance.ToString("C")</td>
+                        <td>@(invoice.IsPaid ? "Paid" : "Unpaid")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a href="/customer/dashboard" class="btn btn-secondary">
+    Back to Dashboard
+</a>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
+    private List<Invoice> invoices = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Get the logged-in customer's ID.
+        var customerId = Users.GetUserId((await AuthenticationState).User);
+
+        // Retrieve only invoices belonging to this customer.
+        if (customerId is not null)
+        {
+            invoices = await Db.Invoices
+                .AsNoTracking()
+                .Include(invoice => invoice.LawnJob)
+                .Where(invoice => invoice.LawnJob.CustomerId == customerId)
+                .OrderByDescending(invoice => invoice.IssuedDate)
+                .ToListAsync();
+        }
+    }
+}

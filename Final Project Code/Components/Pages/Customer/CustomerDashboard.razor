@@ -1,4 +1,7 @@
 ﻿@page "/customer/dashboard"
+@using Final_Project.Data
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = AccountRole.Customer)]
 
 <PageTitle>Customer Dashboard</PageTitle>
 
@@ -22,7 +25,7 @@
     <div class="col-md-6">
         <div class="card p-3">
             <h4>Request a Service</h4>
-			<p><AvailableServices />Submit a new lawn care service request.</p>
+            <p>Submit a new lawn care service request.</p>
             <a href="/customer/request" class="btn btn-success">
                 Request Service
             </a>
