@@ -1,4 +1,4 @@
-﻿@page "/admin/jobs"
+@page "/admin/jobs"
 @attribute [Authorize(Roles = AccountRole.Administrator)]
 @inject ApplicationDbContext Db
 @inject UserManager<ApplicationUser> UserManager
@@ -17,32 +17,74 @@
     <p class="alert alert-danger" role="alert">@errorMessage</p>
 }
 
-<h2 class="h4 mt-3">Schedule a new job</h2>
+<h2 class="h4 mt-3" id="requests">Open requests</h2>
+@if (requests.Count == 0)
+{
+    <p>No requests are waiting for scheduling.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Requested date</th><th>Customer</th><th>Service</th><th>Property</th><th>Notes</th><th>Booking</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var request in requests)
+                {
+                    <tr>
+                        <td>@request.RequestedDate?.ToString("MMM d, yyyy")</td>
+                        <td>@request.Customer?.FullName</td>
+                        <td>@(request.ServiceName ?? request.LawnService?.Name) @request.QuotedPrice?.ToString("C")</td>
+                        <td>@request.PropertyType @(request.ServiceAddress ?? request.Customer?.ServiceAddress)</td>
+                        <td>@request.Notes</td>
+                        <td><a href="@($"/admin/jobs?requestId={request.Id}#schedule")">Schedule</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 id="schedule" class="h4 mt-4">@(RequestId is null ? "Schedule a new job" : $"Schedule request #{RequestId}")</h2>
+@if (RequestId is not null)
+{
+    <p><a href="/admin/jobs">Return to manual booking</a></p>
+}
+
 <EditForm Model="Input" FormName="schedule-job" OnValidSubmit="ScheduleAsync">
     <DataAnnotationsValidator />
     <ValidationSummary />
 
-    <div class="mb-3">
-        <label for="job-customer" class="form-label">Customer</label>
-        <InputSelect id="job-customer" class="form-select" @bind-Value="Input.CustomerId">
-            <option value="">-- Choose a customer --</option>
-            @foreach (var customer in customers)
-            {
-                <option value="@customer.Id">@customer.FullName (@customer.Email)</option>
-            }
-        </InputSelect>
-    </div>
+    @if (RequestId is not null)
+    {
+        <p>@selected?.Customer?.FullName · @(selected?.ServiceName ?? selected?.LawnService?.Name)</p>
+        <p>@(selected?.ServiceAddress ?? selected?.Customer?.ServiceAddress)</p>
+    }
+    else
+    {
+        <div class="mb-3">
+            <label for="job-customer" class="form-label">Customer</label>
+            <InputSelect id="job-customer" class="form-select" @bind-Value="Input.CustomerId">
+                <option value="">-- Choose a customer --</option>
+                @foreach (var customer in customers)
+                {
+                    <option value="@customer.Id">@customer.FullName (@customer.Email)</option>
+                }
+            </InputSelect>
+        </div>
 
-    <div class="mb-3">
-        <label for="job-service" class="form-label">Service</label>
-        <InputSelect id="job-service" class="form-select" @bind-Value="Input.ServiceId">
-            <option value="">-- Choose a service --</option>
-            @foreach (var service in services)
-            {
-                <option value="@service.Id">@service.Name (@service.Price.ToString("C"))</option>
-            }
-        </InputSelect>
-    </div>
+        <div class="mb-3">
+            <label for="job-service" class="form-label">Service</label>
+            <InputSelect id="job-service" class="form-select" @bind-Value="Input.ServiceId">
+                <option value="">-- Choose a service --</option>
+                @foreach (var service in services)
+                {
+                    <option value="@service.Id">@service.Name (@service.Price.ToString("C"))</option>
+                }
+            </InputSelect>
+        </div>
+    }
 
     <div class="mb-3">
         <label for="job-date" class="form-label">Date</label>
@@ -73,7 +115,7 @@ else
     <div class="table-responsive">
         <table class="table">
             <thead>
-                <tr><th>Date</th><th>Customer</th><th>Service</th><th>Address</th><th>Worker</th><th>Status</th><th></th></tr>
+                <tr><th>Date</th><th>Customer</th><th>Service</th><th>Address</th><th>Worker</th><th>Status</th><th>Reports and updates</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var job in jobs)
@@ -85,6 +127,22 @@ else
                         <td>@job.ServiceAddress</td>
                         <td>@job.Worker.FullName</td>
                         <td>@job.Status</td>
+                        <td>
+                            @if (job.ConditionReports.Count + job.StatusUpdates.Count > 0)
+                            {
+                                <details>
+                                    <summary>View history</summary>
+                                    @foreach (var report in job.ConditionReports)
+                                    {
+                                        <p>@report.Worker.FullName (@report.ReportedAt.ToLocalTime().ToString("g")) — @report.Description</p>
+                                    }
+                                    @foreach (var update in job.StatusUpdates)
+                                    {
+                                        <p>@update.RecordedBy (@update.RecordedAt.ToLocalTime().ToString("g")) — @update.Status @update.Notes</p>
+                                    }
+                                </details>
+                            }
+                        </td>
                         <td>
                             @if (job.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress)
                             {
@@ -102,9 +160,14 @@ else
 }
 
 @code {
-    [SupplyParameterFromForm(FormName = "schedule-job")] private ScheduleInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "schedule-job")] private ScheduleInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Scheduled { get; set; }
 
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
+    [SupplyParameterFromQuery] private int? RequestId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+    private List<ServiceRequest> requests = [];
+    private ServiceRequest? selected;
     private List<ApplicationUser> customers = [];
     private List<ApplicationUser> workers = [];
     private List<LawnService> services = [];
@@ -115,6 +178,16 @@ else
     // so the dropdown lists are always filled in.
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new ScheduleInput();
+        requests = await Db.ServiceRequests
+            .Include(item => item.Customer).Include(item => item.LawnService)
+            .Where(item => item.IsOpen).OrderBy(item => item.RequestedDate).ToListAsync();
+        selected = requests.SingleOrDefault(item => item.Id == RequestId);
+        if (!HttpMethods.IsPost(HttpContext.Request.Method)) Input.ScheduledDate = selected?.RequestedDate;
+        if (RequestId is not null && selected is null)
+        {
+            errorMessage = "This request is no longer available. Reload the open requests.";
+        }
         customers = (await UserManager.GetUsersInRoleAsync(AccountRole.Customer))
             .OrderBy(user => user.FullName).ToList();
         workers = (await UserManager.GetUsersInRoleAsync(AccountRole.Worker))
@@ -126,20 +199,33 @@ else
         jobs = await Db.LawnJobs.AsNoTracking()
             .Include(job => job.Customer)
             .Include(job => job.Worker)
+            .Include(job => job.ConditionReports).ThenInclude(report => report.Worker)
+            .Include(job => job.StatusUpdates)
+            .AsSplitQuery()
             .OrderBy(job => job.ScheduledDate)
             .ToListAsync();
     }
 
     private async Task ScheduleAsync()
     {
-        // Acceptance criterion 2: invalid job info -> not saved, error shown
-        var customer = customers.FirstOrDefault(user => user.Id == Input.CustomerId);
-        var worker = workers.FirstOrDefault(user => user.Id == Input.WorkerId);
-        var service = services.FirstOrDefault(item => item.Id == Input.ServiceId);
+        if (RequestId is not null && selected is null) return;
 
+        // A selected request owns the customer, service and quote, including on POST.
+        var customerId = selected is null ? Input.CustomerId : selected.CustomerId;
+        var serviceId = selected is null ? Input.ServiceId : selected.LawnServiceId;
+        var customer = customers.SingleOrDefault(user => user.Id == customerId);
+        var worker = workers.SingleOrDefault(user => user.Id == Input.WorkerId);
+        var service = services.SingleOrDefault(item => item.Id == serviceId);
         if (customer is null || worker is null || service is null)
         {
-            errorMessage = "Please choose a valid customer, service, and worker.";
+            errorMessage = "Choose a valid customer, active service, and worker.";
+            return;
+        }
+
+        var address = selected?.ServiceAddress ?? customer.ServiceAddress;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            errorMessage = "Add a service address to the customer account before scheduling.";
             return;
         }
 
@@ -149,24 +235,40 @@ else
             return;
         }
 
-        // LawnJob needs a ServiceRequest, so the admin's booking creates one
-        // that is already closed (it's being handled by this job).
-        var request = new ServiceRequest { IsOpen = false };
+        var request = selected ?? new ServiceRequest
+        {
+            CustomerId = customer.Id,
+            LawnServiceId = service.Id,
+            RequestedDate = Input.ScheduledDate
+        };
+        request.IsOpen = false;
+        request.ServiceAddress ??= address;
+        request.ServiceName ??= service.Name;
+        request.QuotedPrice ??= service.Price;
 
-        // Acceptance criterion 1: save the job so it shows in the worker's list
         Db.LawnJobs.Add(new LawnJob
         {
             CustomerId = customer.Id,
             WorkerId = worker.Id,
-            ServiceName = service.Name,
-            ServiceAddress = string.IsNullOrWhiteSpace(customer.ServiceAddress)
-                ? "(no address on file)"
-                : customer.ServiceAddress,
+            ServiceName = request.ServiceName,
+            ServiceAddress = address,
             ScheduledDate = Input.ScheduledDate!.Value,
-            Status = LawnJobStatus.Scheduled,
             ServiceRequest = request
         });
-        await Db.SaveChangesAsync();
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            errorMessage = "Another administrator already scheduled this request. Refresh the page.";
+            return;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            errorMessage = "This request already has a job. Refresh the page.";
+            return;
+        }
 
         Navigation.NavigateTo("/admin/jobs?scheduled=true");
     }
@@ -175,18 +277,30 @@ else
     private async Task CompleteAsync(int jobId)
     {
         var job = await Db.LawnJobs.FindAsync(jobId);
-        if (job is null) return;
+        if (job is null || job.Status is not (LawnJobStatus.Scheduled or LawnJobStatus.InProgress)) return;
+        var admin = await UserManager.GetUserAsync((await AuthenticationState).User);
+        if (admin is null) return;
         job.Status = LawnJobStatus.Completed;
-        await Db.SaveChangesAsync();
+        job.StatusUpdates.Add(new JobStatusUpdate
+        {
+            Status = job.Status, RecordedAt = DateTimeOffset.UtcNow, RecordedBy = admin.FullName
+        });
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            errorMessage = "The job changed. Refresh the schedule before completing it.";
+            return;
+        }
         Navigation.NavigateTo("/admin/jobs");
     }
 
     public sealed class ScheduleInput
     {
-        [Required(ErrorMessage = "Choose a customer.")]
-        public string CustomerId { get; set; } = "";
+        public string? CustomerId { get; set; }
 
-        [Required(ErrorMessage = "Choose a service.")]
         public int? ServiceId { get; set; }
 
         [Required(ErrorMessage = "Choose a date.")]

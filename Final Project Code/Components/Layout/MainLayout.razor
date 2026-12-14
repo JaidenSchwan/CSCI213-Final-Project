@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 <div class="page">
     <NavMenu />
@@ -7,7 +7,9 @@
         <div class="top-row">
             <div class="top-row-inner">
                 <span>Reliable lawn care for your neighborhood</span>
-                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" rel="noopener noreferrer">About</a>
+                <AuthorizeView>
+                    <NotAuthorized><a href="/account/register">Create customer account</a></NotAuthorized>
+                </AuthorizeView>
             </div>
         </div>
 

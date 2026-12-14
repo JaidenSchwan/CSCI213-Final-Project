@@ -110,6 +110,7 @@ namespace Final_Project.Data.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<decimal>("AmountPaid")
+                        .IsConcurrencyToken()
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
@@ -165,6 +166,38 @@ namespace Final_Project.Data.Migrations
                     b.ToTable("JobConditionReports");
                 });
 
+            modelBuilder.Entity("Final_Project.Data.JobStatusUpdate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LawnJobId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LawnJobId");
+
+                    b.ToTable("JobStatusUpdate");
+                });
+
             modelBuilder.Entity("Final_Project.Data.LawnJob", b =>
                 {
                     b.Property<int>("Id")
@@ -192,6 +225,7 @@ namespace Final_Project.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("WorkerId")
@@ -310,6 +344,7 @@ namespace Final_Project.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<bool>("IsOpen")
+                        .IsConcurrencyToken()
                         .HasColumnType("bit");
 
                     b.Property<int?>("LawnServiceId")
@@ -322,8 +357,20 @@ namespace Final_Project.Data.Migrations
                     b.Property<string>("PropertyType")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("QuotedPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<DateOnly?>("RequestedDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("ServiceAddress")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ServiceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -497,6 +544,15 @@ namespace Final_Project.Data.Migrations
                     b.Navigation("Worker");
                 });
 
+            modelBuilder.Entity("Final_Project.Data.JobStatusUpdate", b =>
+                {
+                    b.HasOne("Final_Project.Data.LawnJob", null)
+                        .WithMany("StatusUpdates")
+                        .HasForeignKey("LawnJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Final_Project.Data.LawnJob", b =>
                 {
                     b.HasOne("Final_Project.Data.ApplicationUser", "Customer")
@@ -593,6 +649,8 @@ namespace Final_Project.Data.Migrations
             modelBuilder.Entity("Final_Project.Data.LawnJob", b =>
                 {
                     b.Navigation("ConditionReports");
+
+                    b.Navigation("StatusUpdates");
                 });
 #pragma warning restore 612, 618
         }

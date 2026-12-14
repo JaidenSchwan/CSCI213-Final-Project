@@ -1,4 +1,4 @@
-﻿@page "/admin/accounts"
+@page "/admin/accounts"
 @attribute [Authorize(Roles = AccountRole.Administrator)]
 @inject UserManager<ApplicationUser> Users
 @inject RoleManager<IdentityRole> Roles
@@ -85,14 +85,14 @@
     </div>
     <div class="mb-3">
         <label for="account-password" class="form-label">Temporary password</label>
-        <InputText id="account-password" type="password" class="form-control" autocomplete="new-password" @bind-Value="Input.Password" />
+        <input id="account-password" type="password" class="form-control" autocomplete="new-password" name="Input.Password" />
         <div class="form-text">At least 6 characters with an uppercase letter, a lowercase letter, a number, and a symbol.</div>
     </div>
     <button class="btn btn-primary" type="submit">Create account</button>
 </EditForm>
 
 @code {
-    [SupplyParameterFromForm(FormName = "create-account")] private CreateInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "create-account")] private CreateInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Created { get; set; }
     [SupplyParameterFromQuery] private bool Saved { get; set; }
 
@@ -102,6 +102,7 @@
     // Acceptance criterion 1 (view): load every user, grouped by role
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         foreach (var role in AccountRole.All)
         {
             foreach (var user in (await Users.GetUsersInRoleAsync(role)).OrderBy(user => user.FullName))

@@ -1,4 +1,4 @@
-﻿@page "/customer/request"
+@page "/customer/request"
 @using Final_Project.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Authorization
@@ -18,7 +18,7 @@
 
 <p>Complete the form below to request a lawn care service.</p>
 
-@if (Submitted)
+@if (Submitted && !HttpMethods.IsPost(HttpContext.Request.Method))
 {
     <div class="alert alert-success">
         Your service request was successfully submitted.
@@ -57,9 +57,14 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Property Type</label>
+        <label for="request-address" class="form-label">Service address</label>
+        <InputText id="request-address" class="form-control" @bind-Value="Input.Address" />
+    </div>
 
-        <InputSelect class="form-select"
+    <div class="mb-3">
+        <label for="property-type" class="form-label">Property Type</label>
+
+        <InputSelect id="property-type" class="form-select"
                      @bind-Value="Input.PropertyType">
 
             <option value="">Select property type</option>
@@ -99,6 +104,7 @@
 </EditForm>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [CascadingParameter]
     private Task<AuthenticationState> AuthenticationState
         { get; set; } = null!;
@@ -108,13 +114,20 @@
 
     [SupplyParameterFromQuery]
     public bool Submitted { get; set; }
+    [SupplyParameterFromQuery] private int? ServiceId { get; set; }
 
     private List<LawnService> services = [];
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
-        Input ??= new();
+        Input ??= new RequestInput { LawnServiceId = ServiceId };
+
+        if (!HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            var customer = await Users.GetUserAsync((await AuthenticationState).User);
+            Input.Address = customer?.ServiceAddress;
+        }
 
         // Retrieve active lawn care services.
         services = await Db.LawnServices
@@ -146,11 +159,8 @@
         }
 
         // Verify that the selected service is available.
-        var serviceExists = await Db.LawnServices.AnyAsync(
-            service => service.Id == Input.LawnServiceId
-                    && service.IsActive);
-
-        if (!serviceExists)
+        var service = services.SingleOrDefault(item => item.Id == Input.LawnServiceId);
+        if (service is null)
         {
             error = "Please select an available service.";
             return;
@@ -168,7 +178,10 @@
         var request = new ServiceRequest
         {
             CustomerId = customerId,
-            LawnServiceId = Input.LawnServiceId,
+            LawnServiceId = service.Id,
+            ServiceAddress = Input.Address!.Trim(),
+            ServiceName = service.Name,
+            QuotedPrice = service.Price,
             RequestedDate = Input.RequestedDate,
             PropertyType = Input.PropertyType,
             Notes = Input.Notes?.Trim(),
@@ -193,6 +206,9 @@
 
         [Required(ErrorMessage = "Please select a requested date.")]
         public DateOnly? RequestedDate { get; set; }
+
+        [Required(ErrorMessage = "Enter a service address."), StringLength(250)]
+        public string? Address { get; set; }
 
         [StringLength(500)]
         public string? Notes { get; set; }

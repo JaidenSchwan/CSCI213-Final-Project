@@ -15,11 +15,46 @@
         <dt>Scheduled date</dt><dd>@job.ScheduledDate.ToString("D")</dd>
         <dt>Service address</dt><dd>@job.ServiceAddress</dd>
         <dt>Status</dt><dd>@(job.Status == LawnJobStatus.InProgress ? "In progress" : job.Status.ToString())</dd>
+        <dt>Property type</dt><dd>@(job.ServiceRequest.PropertyType ?? "Unspecified")</dd>
+        @if (!string.IsNullOrWhiteSpace(job.ServiceRequest.Notes))
+        {
+            <dt>Customer instructions</dt><dd>@job.ServiceRequest.Notes</dd>
+        }
         <dt>Customer</dt><dd>@job.Customer.FullName</dd>
         <dt>Customer contact</dt><dd>@(job.Customer.PhoneNumber ?? job.Customer.Email)</dd>
     </dl>
 
-    <h2>Property conditions</h2>
+    @if (job.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress)
+    {
+        <h2>Update job status</h2>
+        <EditForm Model="Progress" FormName="job-progress" OnValidSubmit="UpdateStatusAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <label for="job-progress" class="form-label">New status</label>
+            <InputSelect id="job-progress" class="form-select mb-3" @bind-Value="Progress.Status">
+                <option value="">Choose status</option>
+                @if (job.Status == LawnJobStatus.Scheduled)
+                {
+                    <option value="InProgress">In progress</option>
+                }
+                <option value="Completed">Completed</option>
+            </InputSelect>
+            <label for="job-notes" class="form-label">Work notes (required for completion)</label>
+            <InputTextArea id="job-notes" class="form-control mb-3" maxlength="1000" @bind-Value="Progress.Notes" />
+            <button class="btn btn-primary" type="submit">Save status</button>
+        </EditForm>
+    }
+    @if (job.StatusUpdates.Count > 0)
+    {
+        <h2 class="mt-4">Job history</h2>
+        <ul>
+            @foreach (var update in job.StatusUpdates)
+            {
+                <li>@update.RecordedAt.ToLocalTime().ToString("g") — @update.RecordedBy · @update.Status @update.Notes</li>
+            }
+        </ul>
+    }
+    <h2 class="mt-4">Property conditions</h2>
     @if (job.ConditionReports.Count == 0)
     {
         <p>No conditions have been reported.</p>
@@ -47,7 +82,8 @@
 @code {
     [Parameter] public int JobId { get; set; }
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
-    [SupplyParameterFromForm] private ConditionInput Input { get; set; } = null!;
+    [SupplyParameterFromForm(FormName = "job-progress")] private ProgressInput Progress { get; set; } = null!;
+    [SupplyParameterFromForm(FormName = "condition-report")] private ConditionInput Input { get; set; } = null!;
 
     private LawnJob? job;
     private string? workerId;
@@ -57,6 +93,9 @@
         workerId = Users.GetUserId((await AuthenticationState).User);
         job = workerId is null ? null : await Db.LawnJobs.AsNoTracking()
             .Include(item => item.Customer)
+            .Include(item => item.ServiceRequest)
+            .Include(item => item.StatusUpdates.OrderByDescending(update => update.RecordedAt))
+            .AsSplitQuery()
             .Include(item => item.ConditionReports.OrderByDescending(report => report.ReportedAt))
             .SingleOrDefaultAsync(item => item.Id == JobId && item.WorkerId == workerId);
         if (job is null)
@@ -94,7 +133,57 @@
         Navigation.NavigateTo($"/worker/jobs/{JobId}");
     }
 
-    protected override void OnInitialized() => Input ??= new();
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+        Progress ??= new();
+    }
+
+    private async Task UpdateStatusAsync()
+    {
+        var worker = await Users.GetUserAsync((await AuthenticationState).User);
+        if (worker is null) return;
+
+        await using var transaction = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var assigned = await Db.LawnJobs.SingleOrDefaultAsync(item => item.Id == JobId && item.WorkerId == worker.Id);
+        if (assigned is null)
+        {
+            job = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        if (assigned.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress &&
+            (Progress.Status == LawnJobStatus.Completed ||
+                (Progress.Status == LawnJobStatus.InProgress && assigned.Status == LawnJobStatus.Scheduled)))
+        {
+            assigned.Status = Progress.Status.Value;
+            assigned.StatusUpdates.Add(new JobStatusUpdate
+            {
+                RecordedBy = worker.FullName,
+                RecordedAt = DateTimeOffset.UtcNow,
+                Status = assigned.Status,
+                Notes = Progress.Notes?.Trim()
+            });
+            await Db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        Navigation.NavigateTo($"/worker/jobs/{JobId}");
+    }
+
+    private sealed class ProgressInput : IValidatableObject
+    {
+        [Required] public LawnJobStatus? Status { get; set; }
+        [StringLength(1000)] public string? Notes { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Status == LawnJobStatus.Completed && string.IsNullOrWhiteSpace(Notes))
+            {
+                yield return new ValidationResult("Enter work notes before completing the job.");
+            }
+        }
+    }
 
     private sealed class ConditionInput
     {

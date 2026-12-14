@@ -1,4 +1,4 @@
-﻿@page "/customer/services"
+@page "/customer/services"
 @using Final_Project.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Authorization
@@ -26,6 +26,7 @@ else
                     <th>Service</th>
                     <th>Description</th>
                     <th>Price</th>
+                    <th>Booking</th>
                 </tr>
             </thead>
             <tbody>
@@ -35,15 +36,12 @@ else
                         <td>@service.Name</td>
                         <td>@service.Description</td>
                         <td>@service.Price.ToString("C")</td>
+                        <td><a href="@($"/customer/request?serviceId={service.Id}")">Request service</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-
-    <a href="/customer/request" class="btn btn-success">
-        Request a Service
-    </a>
 }
 
 <a href="/customer/dashboard" class="btn btn-secondary">
@@ -61,4 +59,3 @@ else
             .ToListAsync();
     }
 }
-

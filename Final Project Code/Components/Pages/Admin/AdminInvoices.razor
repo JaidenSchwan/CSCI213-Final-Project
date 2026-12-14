@@ -1,4 +1,4 @@
-﻿@page "/admin/invoices"
+@page "/admin/invoices"
 @attribute [Authorize(Roles = AccountRole.Administrator)]
 @inject ApplicationDbContext Db
 @inject NavigationManager Navigation
@@ -92,14 +92,14 @@ else
         <div class="mb-3">
             <label for="invoice-amount" class="form-label">Amount ($)</label>
             <InputNumber id="invoice-amount" class="form-control" step="0.01" @bind-Value="Input.Amount" />
-            <div class="form-text">Leave blank to use the service's current price.</div>
+            <div class="form-text">Leave blank to use the quoted price. Older jobs use the current service price.</div>
         </div>
         <button class="btn btn-primary" type="submit">Create invoice</button>
     </EditForm>
 }
 
 @code {
-    [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Created { get; set; }
 
     private List<Invoice> invoices = [];
@@ -108,6 +108,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         // Unpaid first, then newest first
         invoices = await Db.Invoices.AsNoTracking()
             .Include(invoice => invoice.LawnJob).ThenInclude(job => job.Customer)
@@ -118,6 +119,7 @@ else
         var billedJobIds = invoices.Select(invoice => invoice.LawnJobId).ToList();
         jobsToBill = await Db.LawnJobs.AsNoTracking()
             .Include(job => job.Customer)
+            .Include(job => job.ServiceRequest)
             .Where(job => job.Status == LawnJobStatus.Completed && !billedJobIds.Contains(job.Id))
             .OrderBy(job => job.ScheduledDate)
             .ToListAsync();
@@ -132,7 +134,7 @@ else
             return;
         }
 
-        var amount = Input.Amount;
+        var amount = Input.Amount ?? job.ServiceRequest.QuotedPrice;
         if (amount is null)
         {
             // Jobs store the service by name, so look up its current price
@@ -154,7 +156,15 @@ else
             IssuedDate = DateOnly.FromDateTime(DateTime.Today),
             IsPaid = false
         });
-        await Db.SaveChangesAsync();
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            error = "This job has already been invoiced. Refresh the invoice list.";
+            return;
+        }
         Navigation.NavigateTo("/admin/invoices?created=true");
     }
 

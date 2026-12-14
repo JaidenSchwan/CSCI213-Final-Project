@@ -1,4 +1,4 @@
-﻿@page "/customer/dashboard"
+@page "/customer/dashboard"
 @using Final_Project.Data
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize(Roles = AccountRole.Customer)]
@@ -7,8 +7,29 @@
 
 <h1>Customer Dashboard</h1>
 
-<p>Welcome to Green Lawn Care!</p>
-<p>Select an option below to manage your lawn care services.</p>
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+
+@if (upcoming.Count > 0)
+{
+    <h2 class="h4">Upcoming appointments</h2>
+    <ul>
+        @foreach (var job in upcoming)
+        {
+            <li>@job.ScheduledDate.ToString("MMM d") — @job.ServiceName at @job.ServiceAddress</li>
+        }
+    </ul>
+}
+@if (pending.Count > 0)
+{
+    <h2 class="h4">Awaiting scheduling</h2>
+    <ul>
+        @foreach (var request in pending)
+        {
+            <li>@(request.ServiceName ?? request.LawnService?.Name) requested for @request.RequestedDate?.ToString("MMM d")</li>
+        }
+    </ul>
+}
 
 <div class="row g-3">
 
@@ -64,3 +85,22 @@
 
 </div>
 
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+    private List<ServiceRequest> pending = [];
+    private List<LawnJob> upcoming = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var id = Users.GetUserId((await AuthenticationState).User);
+        if (id is null) return;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        pending = await Db.ServiceRequests.AsNoTracking().Include(request => request.LawnService)
+            .Where(request => request.IsOpen && request.CustomerId == id)
+            .OrderByDescending(request => request.Id).Take(5).ToListAsync();
+        upcoming = await Db.LawnJobs.AsNoTracking()
+            .Where(job => job.CustomerId == id && job.ScheduledDate >= today && job.Status == LawnJobStatus.Scheduled)
+            .OrderBy(job => job.ScheduledDate).Take(5).ToListAsync();
+    }
+}

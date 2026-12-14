@@ -161,7 +161,7 @@ a:focus-visible,
     outline: none;
 }
 
-.content form {
+.content form:not(td form) {
     max-width: 720px;
     padding: 1.5rem;
     border: 1px solid var(--line);
@@ -444,7 +444,7 @@ textarea.form-control {
         display: none;
     }
 
-    .content form {
+    .content form:not(td form) {
         padding: 1.1rem;
     }
 }
