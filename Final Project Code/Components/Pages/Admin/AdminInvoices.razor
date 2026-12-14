@@ -1,0 +1,169 @@
+﻿@page "/admin/invoices"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+@* GLC-9: View customer invoices, payments, and outstanding balances *@
+
+<PageTitle>Invoices</PageTitle>
+<h1>Invoices</h1>
+
+@if (Created)
+{
+    <p class="alert alert-success" role="status">Invoice created.</p>
+}
+@if (error is not null)
+{
+    <p class="alert alert-danger" role="alert">@error</p>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card"><div class="card-body">
+            <div class="text-muted">Total billed</div>
+            <div class="h4 mb-0">@invoices.Sum(invoice => invoice.Amount).ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card"><div class="card-body">
+            <div class="text-muted">Total paid</div>
+            <div class="h4 mb-0">@invoices.Sum(invoice => invoice.AmountPaid).ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card"><div class="card-body">
+            <div class="text-muted">Outstanding balance</div>
+            <div class="h4 mb-0 text-danger">@invoices.Sum(invoice => invoice.Balance).ToString("C")</div>
+        </div></div>
+    </div>
+</div>
+
+@if (invoices.Count == 0)
+{
+    <p>No invoices yet. Create one below for a completed job.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>#</th><th>Issued</th><th>Customer</th><th>Service</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var invoice in invoices)
+                {
+                    <tr>
+                        <td>@invoice.Id</td>
+                        <td>@invoice.IssuedDate.ToString("MMM d, yyyy")</td>
+                        <td>@invoice.LawnJob.Customer.FullName</td>
+                        <td>@invoice.LawnJob.ServiceName</td>
+                        <td>@invoice.Amount.ToString("C")</td>
+                        <td>@invoice.AmountPaid.ToString("C")</td>
+                        <td>@invoice.Balance.ToString("C")</td>
+                        <td>@(invoice.IsPaid ? "Paid" : "Unpaid")</td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="@($"/admin/invoices/{invoice.Id}")">View</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h4 mt-5">Create an invoice</h2>
+@if (jobsToBill.Count == 0)
+{
+    <p>No completed jobs are waiting for an invoice.</p>
+}
+else
+{
+    <EditForm Model="Input" FormName="create-invoice" OnValidSubmit="CreateAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label for="invoice-job" class="form-label">Completed job</label>
+            <InputSelect id="invoice-job" class="form-select" @bind-Value="Input.LawnJobId">
+                <option value="">-- Choose a completed job --</option>
+                @foreach (var job in jobsToBill)
+                {
+                    <option value="@job.Id">@job.ScheduledDate.ToString("MMM d") - @job.Customer.FullName - @job.ServiceName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-3">
+            <label for="invoice-amount" class="form-label">Amount ($)</label>
+            <InputNumber id="invoice-amount" class="form-control" step="0.01" @bind-Value="Input.Amount" />
+            <div class="form-text">Leave blank to use the service's current price.</div>
+        </div>
+        <button class="btn btn-primary" type="submit">Create invoice</button>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = new();
+    [SupplyParameterFromQuery] private bool Created { get; set; }
+
+    private List<Invoice> invoices = [];
+    private List<LawnJob> jobsToBill = [];
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Unpaid first, then newest first
+        invoices = await Db.Invoices.AsNoTracking()
+            .Include(invoice => invoice.LawnJob).ThenInclude(job => job.Customer)
+            .OrderBy(invoice => invoice.IsPaid).ThenByDescending(invoice => invoice.IssuedDate)
+            .ToListAsync();
+
+        // Completed jobs that don't have an invoice yet
+        var billedJobIds = invoices.Select(invoice => invoice.LawnJobId).ToList();
+        jobsToBill = await Db.LawnJobs.AsNoTracking()
+            .Include(job => job.Customer)
+            .Where(job => job.Status == LawnJobStatus.Completed && !billedJobIds.Contains(job.Id))
+            .OrderBy(job => job.ScheduledDate)
+            .ToListAsync();
+    }
+
+    private async Task CreateAsync()
+    {
+        var job = jobsToBill.FirstOrDefault(item => item.Id == Input.LawnJobId);
+        if (job is null)
+        {
+            error = "Choose a completed job that doesn't have an invoice yet.";
+            return;
+        }
+
+        var amount = Input.Amount;
+        if (amount is null)
+        {
+            // Jobs store the service by name, so look up its current price
+            var service = await Db.LawnServices.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Name == job.ServiceName);
+            if (service is null)
+            {
+                error = $"Couldn't find a price for \"{job.ServiceName}\". Enter the amount.";
+                return;
+            }
+            amount = service.Price;
+        }
+
+        Db.Invoices.Add(new Invoice
+        {
+            LawnJobId = job.Id,
+            Amount = amount.Value,
+            AmountPaid = 0,
+            IssuedDate = DateOnly.FromDateTime(DateTime.Today),
+            IsPaid = false
+        });
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo("/admin/invoices?created=true");
+    }
+
+    public sealed class CreateInput
+    {
+        [Required(ErrorMessage = "Choose a completed job.")]
+        public int? LawnJobId { get; set; }
+
+        [Range(0.01, 100000, ErrorMessage = "Amount must be more than $0.")]
+        public decimal? Amount { get; set; }
+    }
+}

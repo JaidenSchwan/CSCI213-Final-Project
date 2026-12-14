@@ -105,11 +105,25 @@ namespace Final_Project.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("AmountPaid")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<bool>("IsPaid")
                         .HasColumnType("bit");
 
+                    b.Property<DateOnly>("IssuedDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("LawnJobId")
                         .HasColumnType("int");
+
+                    b.Property<DateOnly?>("PaidDate")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 

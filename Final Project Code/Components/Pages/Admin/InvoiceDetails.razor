@@ -1,0 +1,104 @@
+﻿@page "/admin/invoices/{Id:int}"
+@attribute [Authorize(Roles = AccountRole.Administrator)]
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+@* GLC-9: Invoice details + record a payment *@
+
+<PageTitle>Invoice details</PageTitle>
+
+@if (invoice is null)
+{
+    <h1>Invoice details</h1>
+    <p class="alert alert-warning" role="alert">That invoice doesn't exist.</p>
+    <a href="/admin/invoices">Back to invoices</a>
+}
+else
+{
+    <h1>Invoice #@invoice.Id</h1>
+
+    @if (Paid)
+    {
+        <p class="alert alert-success" role="status">Payment recorded.</p>
+    }
+    @if (error is not null)
+    {
+        <p class="alert alert-danger" role="alert">@error</p>
+    }
+
+    <dl class="row">
+        <dt class="col-sm-3">Customer</dt><dd class="col-sm-9">@invoice.LawnJob.Customer.FullName (@invoice.LawnJob.Customer.Email)</dd>
+        <dt class="col-sm-3">Service</dt><dd class="col-sm-9">@invoice.LawnJob.ServiceName</dd>
+        <dt class="col-sm-3">Service address</dt><dd class="col-sm-9">@invoice.LawnJob.ServiceAddress</dd>
+        <dt class="col-sm-3">Job date</dt><dd class="col-sm-9">@invoice.LawnJob.ScheduledDate.ToString("MMM d, yyyy")</dd>
+        <dt class="col-sm-3">Worker</dt><dd class="col-sm-9">@invoice.LawnJob.Worker.FullName</dd>
+        <dt class="col-sm-3">Issued</dt><dd class="col-sm-9">@invoice.IssuedDate.ToString("MMM d, yyyy")</dd>
+        <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">@invoice.Amount.ToString("C")</dd>
+        <dt class="col-sm-3">Amount paid</dt><dd class="col-sm-9">@invoice.AmountPaid.ToString("C")</dd>
+        <dt class="col-sm-3">Balance</dt><dd class="col-sm-9"><strong>@invoice.Balance.ToString("C")</strong></dd>
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9">@(invoice.IsPaid ? $"Paid on {invoice.PaidDate:MMM d, yyyy}" : "Unpaid")</dd>
+    </dl>
+
+    @if (!invoice.IsPaid)
+    {
+        <h2 class="h5 mt-4">Record a payment</h2>
+        <EditForm Model="Input" FormName="record-payment" OnValidSubmit="RecordPaymentAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="mb-3">
+                <label for="payment-amount" class="form-label">Payment amount ($)</label>
+                <InputNumber id="payment-amount" class="form-control" step="0.01" @bind-Value="Input.Amount" />
+            </div>
+            <button class="btn btn-primary" type="submit">Record payment</button>
+        </EditForm>
+    }
+
+    <a class="btn btn-link mt-3 ps-0" href="/admin/invoices">Back to invoices</a>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromForm(FormName = "record-payment")] private PaymentInput Input { get; set; } = new();
+    [SupplyParameterFromQuery] private bool Paid { get; set; }
+
+    private Invoice? invoice;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        invoice = await Db.Invoices
+            .Include(item => item.LawnJob).ThenInclude(job => job.Customer)
+            .Include(item => item.LawnJob).ThenInclude(job => job.Worker)
+            .FirstOrDefaultAsync(item => item.Id == Id);
+    }
+
+    private async Task RecordPaymentAsync()
+    {
+        if (invoice is null || Input.Amount is null)
+        {
+            return;
+        }
+
+        if (Input.Amount > invoice.Balance)
+        {
+            error = $"Payment can't be more than the balance of {invoice.Balance:C}.";
+            return;
+        }
+
+        invoice.AmountPaid += Input.Amount.Value;
+        if (invoice.Balance <= 0)
+        {
+            invoice.IsPaid = true; // keeps the dashboard's "Unpaid invoices" count right
+            invoice.PaidDate = DateOnly.FromDateTime(DateTime.Today);
+        }
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo($"/admin/invoices/{invoice.Id}?paid=true");
+    }
+
+    public sealed class PaymentInput
+    {
+        [Required(ErrorMessage = "Enter a payment amount."), Range(0.01, 100000, ErrorMessage = "Payment must be more than $0.")]
+        public decimal? Amount { get; set; }
+    }
+}
