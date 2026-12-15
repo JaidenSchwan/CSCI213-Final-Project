@@ -47,4 +47,18 @@ From the repository root on Windows with LocalDB, run
 `dotnet run --project GreenLawn.SmokeTests`. The checks use a temporary
 database with a unique name, create sample accounts, and remove the database
 when finished. They submit the app's forms through ASP.NET Core's test server.
-Password recovery uses an Identity token directly and does not send email.
+By default the suite verifies recovery with a generated Identity token.
+To test delivery as well, run `dotnet run --project GreenLawn.SmokeTests -- --smtp`.
+This uses a trusted localhost certificate from the current user's certificate
+store and a disposable loopback STARTTLS mailbox. No external mail is sent.
+
+### Rescheduling and account access
+
+Run `db-update` before launching this version to add the IsDisabled column.
+Accounts remain enabled on upgrade. In Accounts, edit a worker or customer
+and select Disable sign-in to revoke access while keeping their history.
+The next authenticated request checks the security stamp.
+
+Workers can select Unable to complete and supply a reason. The original
+date and worker stay in place until an administrator approves a different
+date and active worker in Jobs. The job history records both actions.
