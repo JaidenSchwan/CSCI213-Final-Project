@@ -26,11 +26,11 @@ else if (Input is not null)
         <DataAnnotationsValidator />
         <ValidationSummary />
         <div class="mb-3">
-            <label for="edit-name" class="form-label">Full name</label>
+            <label for="edit-name" class="form-label">Full name <RequiredMark /></label>
             <InputText id="edit-name" class="form-control" @bind-Value="Input.FullName" />
         </div>
         <div class="mb-3">
-            <label for="edit-email" class="form-label">Email</label>
+            <label for="edit-email" class="form-label">Email <RequiredMark /></label>
             <InputText id="edit-email" type="email" class="form-control" @bind-Value="Input.Email" />
         </div>
         <div class="mb-3">
