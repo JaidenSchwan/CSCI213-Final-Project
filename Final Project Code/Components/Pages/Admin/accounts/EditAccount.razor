@@ -133,7 +133,7 @@ else if (Input is not null)
         [Required(ErrorMessage = "Email is required."), EmailAddress, StringLength(256)]
         public string Email { get; set; } = "";
 
-        [Phone, StringLength(30)]
+        [Required(ErrorMessage = "Phone number is required."), Phone, StringLength(30)]
         public string? Phone { get; set; }
 
         [StringLength(200)]
