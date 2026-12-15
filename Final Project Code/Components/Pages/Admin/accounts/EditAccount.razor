@@ -34,7 +34,7 @@ else if (Input is not null)
             <InputText id="edit-email" type="email" class="form-control" @bind-Value="Input.Email" />
         </div>
         <div class="mb-3">
-            <label for="edit-phone" class="form-label">Phone</label>
+            <label for="edit-phone" class="form-label">Phone <RequiredMark /></label>
             <InputText id="edit-phone" type="tel" class="form-control" @bind-Value="Input.Phone" />
         </div>
         <div class="mb-3">

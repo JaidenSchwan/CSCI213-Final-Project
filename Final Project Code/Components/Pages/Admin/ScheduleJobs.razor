@@ -64,7 +64,7 @@ else
     else
     {
         <div class="mb-3">
-            <label for="job-customer" class="form-label">Customer</label>
+            <label for="job-customer" class="form-label">Customer <RequiredMark /></label>
             <InputSelect id="job-customer" class="form-select" @bind-Value="Input.CustomerId">
                 <option value="">-- Choose a customer --</option>
                 @foreach (var customer in customers)
@@ -75,7 +75,7 @@ else
         </div>
 
         <div class="mb-3">
-            <label for="job-service" class="form-label">Service</label>
+            <label for="job-service" class="form-label">Service <RequiredMark /></label>
             <InputSelect id="job-service" class="form-select" @bind-Value="Input.ServiceId">
                 <option value="">-- Choose a service --</option>
                 @foreach (var service in services)
@@ -87,12 +87,12 @@ else
     }
 
     <div class="mb-3">
-        <label for="job-date" class="form-label">Date</label>
+        <label for="job-date" class="form-label">Date <RequiredMark /></label>
         <InputDate id="job-date" class="form-control" @bind-Value="Input.ScheduledDate" />
     </div>
 
     <div class="mb-3">
-        <label for="job-worker" class="form-label">Lawn care worker</label>
+        <label for="job-worker" class="form-label">Lawn care worker <RequiredMark /></label>
         <InputSelect id="job-worker" class="form-select" @bind-Value="Input.WorkerId">
             <option value="">-- Choose a worker --</option>
             @foreach (var worker in workers)
@@ -148,8 +148,8 @@ else
                             {
                                 <form method="post" @formname="@($"reschedule-{job.Id}")" @onsubmit="() => ApproveAsync(job.Id)">
                                     <AntiforgeryToken />
-                                    <label>New date <input type="date" name="NewDate" required /></label>
-                                    <label>Worker
+                                    <label>New date <RequiredMark /> <input type="date" name="NewDate" required /></label>
+                                    <label>Worker <RequiredMark />
                                         <select name="NewWorker" required>
                                             @foreach (var worker in workers)
                                             {
@@ -164,7 +164,7 @@ else
                             {
                                 <form method="post" @formname="@($"complete-{job.Id}")" @onsubmit="() => CompleteAsync(job.Id)">
                                     <AntiforgeryToken />
-                                    <label class="form-label">Completion notes
+                                    <label class="form-label">Completion notes <RequiredMark />
                                         <textarea name="CompletionNotes" class="form-control" required maxlength="1000"></textarea>
                                     </label>
                                     <button class="btn btn-sm btn-outline-success" type="submit">Mark completed</button>

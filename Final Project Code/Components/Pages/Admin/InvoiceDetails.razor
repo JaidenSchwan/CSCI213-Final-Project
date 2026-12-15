@@ -51,7 +51,7 @@ else
             <DataAnnotationsValidator />
             <ValidationSummary />
             <div class="mb-3">
-                <label for="payment-amount" class="form-label">Payment amount ($)</label>
+                <label for="payment-amount" class="form-label">Payment amount ($) <RequiredMark /></label>
                 <InputNumber id="payment-amount" class="form-control" step="0.01" @bind-Value="Input.Amount" />
             </div>
             <button class="btn btn-primary" type="submit">Record payment</button>

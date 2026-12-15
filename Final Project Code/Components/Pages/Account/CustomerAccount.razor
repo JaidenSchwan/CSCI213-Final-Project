@@ -21,23 +21,23 @@
         <DataAnnotationsValidator />
         <ValidationSummary />
         <div class="mb-3">
-            <label for="profile-name" class="form-label">Name</label>
+            <label for="profile-name" class="form-label">Name <RequiredMark /></label>
             <InputText id="profile-name" class="form-control" autocomplete="name" @bind-Value="Input.FullName" />
         </div>
         <div class="mb-3">
-            <label for="profile-email" class="form-label">Email</label>
+            <label for="profile-email" class="form-label">Email <RequiredMark /></label>
             <InputText id="profile-email" type="email" class="form-control" autocomplete="email" @bind-Value="Input.Email" />
         </div>
         <div class="mb-3">
-            <label for="profile-phone" class="form-label">Phone number</label>
+            <label for="profile-phone" class="form-label">Phone number <RequiredMark /></label>
             <InputText id="profile-phone" type="tel" class="form-control" autocomplete="tel" @bind-Value="Input.Phone" />
         </div>
         <div class="mb-3">
-            <label for="profile-address" class="form-label">Service address</label>
+            <label for="profile-address" class="form-label">Service address <RequiredMark /></label>
             <InputText id="profile-address" class="form-control" autocomplete="street-address" @bind-Value="Input.Address" />
         </div>
         <div class="mb-3">
-            <label for="profile-password" class="form-label">Current password (required when changing email)</label>
+            <label for="profile-password" class="form-label">Current password <span class="text-danger fw-bold" aria-hidden="true">*</span> (required when changing email)</label>
             <input id="profile-password" type="password" class="form-control" autocomplete="current-password" name="Input.CurrentPassword" />
         </div>
         <button class="btn btn-primary" type="submit">Save account information</button>

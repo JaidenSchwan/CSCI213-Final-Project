@@ -19,15 +19,15 @@ else if (Input is not null)
         <DataAnnotationsValidator />
         <ValidationSummary />
         <div class="mb-3">
-            <label for="service-name" class="form-label">Name</label>
+            <label for="service-name" class="form-label">Name <RequiredMark /></label>
             <InputText id="service-name" class="form-control" @bind-Value="Input.Name" />
         </div>
         <div class="mb-3">
-            <label for="service-description" class="form-label">Description</label>
+            <label for="service-description" class="form-label">Description <RequiredMark /></label>
             <InputTextArea id="service-description" class="form-control" @bind-Value="Input.Description" />
         </div>
         <div class="mb-3">
-            <label for="service-price" class="form-label">Price ($)</label>
+            <label for="service-price" class="form-label">Price ($) <RequiredMark /></label>
             <InputNumber id="service-price" class="form-control" step="0.01" @bind-Value="Input.Price" />
         </div>
         <div class="form-check mb-3">

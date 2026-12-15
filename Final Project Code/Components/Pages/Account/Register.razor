@@ -24,46 +24,46 @@
     <ValidationSummary />
 
     <div class="mb-3">
-        <label class="form-label">Full Name</label>
-        <InputText class="form-control"
+        <label for="register-name" class="form-label">Full Name <RequiredMark /></label>
+        <InputText id="register-name" class="form-control"
                    autocomplete="name"
                    @bind-Value="Input.FullName" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Email Address</label>
-        <InputText class="form-control"
+        <label for="register-email" class="form-label">Email Address <RequiredMark /></label>
+        <InputText id="register-email" class="form-control"
                    type="email"
                    autocomplete="email"
                    @bind-Value="Input.Email" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Phone Number</label>
-        <InputText class="form-control"
+        <label for="register-phone" class="form-label">Phone Number <RequiredMark /></label>
+        <InputText id="register-phone" class="form-control"
                    type="tel"
                    autocomplete="tel"
                    @bind-Value="Input.Phone" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Service Address</label>
-        <InputText class="form-control"
+        <label for="register-address" class="form-label">Service Address <RequiredMark /></label>
+        <InputText id="register-address" class="form-control"
                    autocomplete="street-address"
                    @bind-Value="Input.Address" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Password</label>
-        <input class="form-control"
+        <label for="register-password" class="form-label">Password <RequiredMark /></label>
+        <input id="register-password" class="form-control"
                    type="password"
                    autocomplete="new-password"
                    name="Input.Password" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Confirm Password</label>
-        <input class="form-control"
+        <label for="register-confirm" class="form-label">Confirm Password <RequiredMark /></label>
+        <input id="register-confirm" class="form-control"
                    type="password"
                    autocomplete="new-password"
                    name="Input.ConfirmPassword" />

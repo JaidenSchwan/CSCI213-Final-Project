@@ -15,11 +15,11 @@
     <DataAnnotationsValidator />
     <ValidationSummary />
     <div class="mb-3">
-        <label for="login-email" class="form-label">Email</label>
+        <label for="login-email" class="form-label">Email <RequiredMark /></label>
         <InputText id="login-email" type="email" autocomplete="username" class="form-control" @bind-Value="Input.Email" />
     </div>
     <div class="mb-3">
-        <label for="login-password" class="form-label">Password</label>
+        <label for="login-password" class="form-label">Password <RequiredMark /></label>
         <input id="login-password" type="password" autocomplete="current-password" class="form-control" name="Input.Password" />
     </div>
     <button class="btn btn-primary" type="submit">Sign in</button>

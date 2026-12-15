@@ -39,9 +39,9 @@
     <ValidationSummary />
 
     <div class="mb-3">
-        <label class="form-label">Lawn Care Service</label>
+        <label for="requested-service" class="form-label">Lawn Care Service <RequiredMark /></label>
 
-        <InputSelect class="form-select"
+        <InputSelect id="requested-service" class="form-select"
                      @bind-Value="Input.LawnServiceId">
 
             <option value="">Select a service</option>
@@ -57,12 +57,12 @@
     </div>
 
     <div class="mb-3">
-        <label for="request-address" class="form-label">Service address</label>
+        <label for="request-address" class="form-label">Service address <RequiredMark /></label>
         <InputText id="request-address" class="form-control" @bind-Value="Input.Address" />
     </div>
 
     <div class="mb-3">
-        <label for="property-type" class="form-label">Property Type</label>
+        <label for="property-type" class="form-label">Property Type <RequiredMark /></label>
 
         <InputSelect id="property-type" class="form-select"
                      @bind-Value="Input.PropertyType">
@@ -75,19 +75,19 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Requested Date</label>
+        <label for="requested-date" class="form-label">Requested Date <RequiredMark /></label>
 
-        <InputDate class="form-control"
+        <InputDate id="requested-date" class="form-control"
                    @bind-Value="Input.RequestedDate"
                    min="@DateTime.Today.ToString("yyyy-MM-dd")" />
     </div>
 
     <div class="mb-3">
-        <label class="form-label">
+        <label for="request-notes" class="form-label">
             Additional Notes (Optional)
         </label>
 
-        <InputTextArea class="form-control"
+        <InputTextArea id="request-notes" class="form-control"
                        @bind-Value="Input.Notes"
                        rows="4"
                        maxlength="500" />

@@ -34,7 +34,7 @@
         <EditForm Model="Progress" FormName="job-progress" OnValidSubmit="UpdateStatusAsync">
             <DataAnnotationsValidator />
             <ValidationSummary />
-            <label for="job-progress" class="form-label">New status</label>
+            <label for="job-progress" class="form-label">New status <RequiredMark /></label>
             <InputSelect id="job-progress" class="form-select mb-3" @bind-Value="Progress.Status">
                 <option value="">Choose status</option>
                 @if (job.Status == LawnJobStatus.Scheduled)
@@ -44,7 +44,7 @@
                 <option value="RescheduleRequested">Unable to complete — request rescheduling</option>
                 <option value="Completed">Completed</option>
             </InputSelect>
-            <label for="job-notes" class="form-label">Work notes (required for completion or rescheduling)</label>
+            <label for="job-notes" class="form-label">Work notes <span class="text-danger fw-bold" aria-hidden="true">*</span> (required for completion or rescheduling)</label>
             <InputTextArea id="job-notes" class="form-control mb-3" maxlength="1000" @bind-Value="Progress.Notes" />
             <button class="btn btn-primary" type="submit">Save status</button>
         </EditForm>
@@ -76,7 +76,7 @@
     <EditForm Model="Input" FormName="condition-report" OnValidSubmit="SaveAsync">
         <DataAnnotationsValidator />
         <div class="mb-3">
-            <label for="condition-description" class="form-label">Condition description</label>
+            <label for="condition-description" class="form-label">Condition description <RequiredMark /></label>
             <InputTextArea id="condition-description" class="form-control" rows="3" maxlength="1000" @bind-Value="Input.Description" />
             <ValidationMessage For="@(() => Input.Description)" />
         </div>

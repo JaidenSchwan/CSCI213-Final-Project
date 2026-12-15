@@ -80,7 +80,7 @@ else
         <DataAnnotationsValidator />
         <ValidationSummary />
         <div class="mb-3">
-            <label for="invoice-job" class="form-label">Completed job</label>
+            <label for="invoice-job" class="form-label">Completed job <RequiredMark /></label>
             <InputSelect id="invoice-job" class="form-select" @bind-Value="Input.LawnJobId">
                 <option value="">-- Choose a completed job --</option>
                 @foreach (var job in jobsToBill)
