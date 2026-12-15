@@ -41,6 +41,13 @@ else if (Input is not null)
             <label for="edit-address" class="form-label">Service address</label>
             <InputText id="edit-address" class="form-control" @bind-Value="Input.Address" />
         </div>
+        @if (role != AccountRole.Administrator)
+        {
+            <div class="form-check mb-3">
+                <InputCheckbox id="disable" class="form-check-input" @bind-Value="Input.IsDisabled" />
+                <label for="disable">Disable sign-in and new assignments (keep history)</label>
+            </div>
+        }
         <button class="btn btn-primary" type="submit">Save changes</button>
         <a class="btn btn-link" href="/admin/accounts">Cancel</a>
     </EditForm>
@@ -68,6 +75,7 @@ else if (Input is not null)
 
         Input ??= new EditInput
         {
+            IsDisabled = user.IsDisabled,
             FullName = user.FullName,
             Email = user.Email ?? "",
             Phone = user.PhoneNumber,
@@ -94,6 +102,11 @@ else if (Input is not null)
         user.Email = email;
         user.PhoneNumber = string.IsNullOrWhiteSpace(Input.Phone) ? null : Input.Phone.Trim();
         user.ServiceAddress = Input.Address?.Trim() ?? "";
+        if (role != AccountRole.Administrator && Input.IsDisabled != user.IsDisabled)
+        {
+            user.IsDisabled = Input.IsDisabled;
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
         if (emailChanged)
         {
             // Signs the person out on their next request so they log in with the new email
@@ -112,6 +125,8 @@ else if (Input is not null)
 
     public sealed class EditInput
     {
+        public bool IsDisabled { get; set; }
+
         [Required(ErrorMessage = "Full name is required."), StringLength(100)]
         public string FullName { get; set; } = "";
 

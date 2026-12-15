@@ -41,7 +41,7 @@
                     @foreach (var account in people)
                     {
                         <tr>
-                            <td>@account.User.FullName</td>
+                            <td>@account.User.FullName @(account.User.IsDisabled ? "(disabled)" : "")</td>
                             <td>@account.User.Email</td>
                             <td>@account.User.PhoneNumber</td>
                             <td>@account.User.ServiceAddress</td>

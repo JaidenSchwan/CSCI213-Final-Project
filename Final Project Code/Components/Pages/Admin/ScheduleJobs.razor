@@ -126,7 +126,7 @@ else
                         <td>@job.ServiceName</td>
                         <td>@job.ServiceAddress</td>
                         <td>@job.Worker.FullName</td>
-                        <td>@job.Status</td>
+                        <td>@job.Status.DisplayName()</td>
                         <td>
                             @if (job.ConditionReports.Count + job.StatusUpdates.Count > 0)
                             {
@@ -138,12 +138,28 @@ else
                                     }
                                     @foreach (var update in job.StatusUpdates)
                                     {
-                                        <p>@update.RecordedBy (@update.RecordedAt.ToLocalTime().ToString("g")) — @update.Status @update.Notes</p>
+                                        <p>@update.RecordedBy (@update.RecordedAt.ToLocalTime().ToString("g")) — @update.Status.DisplayName() @update.Notes</p>
                                     }
                                 </details>
                             }
                         </td>
                         <td>
+                            @if (job.Status == LawnJobStatus.RescheduleRequested)
+                            {
+                                <form method="post" @formname="@($"reschedule-{job.Id}")" @onsubmit="() => ApproveAsync(job.Id)">
+                                    <AntiforgeryToken />
+                                    <label>New date <input type="date" name="NewDate" required /></label>
+                                    <label>Worker
+                                        <select name="NewWorker" required>
+                                            @foreach (var worker in workers)
+                                            {
+                                                <option value="@worker.Id" selected="@(worker.Id == job.WorkerId)">@worker.FullName</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <button class="btn btn-primary" type="submit">Approve reschedule</button>
+                                </form>
+                            }
                             @if (job.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress)
                             {
                                 <form method="post" @formname="@($"complete-{job.Id}")" @onsubmit="() => CompleteAsync(job.Id)">
@@ -192,9 +208,9 @@ else
             errorMessage = "This request is no longer available. Reload the open requests.";
         }
         customers = (await UserManager.GetUsersInRoleAsync(AccountRole.Customer))
-            .OrderBy(user => user.FullName).ToList();
+            .Where(user => !user.IsDisabled).OrderBy(user => user.FullName).ToList();
         workers = (await UserManager.GetUsersInRoleAsync(AccountRole.Worker))
-            .OrderBy(user => user.FullName).ToList();
+            .Where(user => !user.IsDisabled).OrderBy(user => user.FullName).ToList();
         services = await Db.LawnServices.AsNoTracking()
             .Where(service => service.IsActive)
             .OrderBy(service => service.Name)
@@ -274,6 +290,41 @@ else
         }
 
         Navigation.NavigateTo("/admin/jobs?scheduled=true");
+    }
+
+    private async Task ApproveAsync(int jobId)
+    {
+        var form = await HttpContext.Request.ReadFormAsync();
+        var worker = workers.SingleOrDefault(w => w.Id == form["NewWorker"].ToString());
+        var job = await Db.LawnJobs.FindAsync(jobId);
+        var admin = await UserManager.GetUserAsync((await AuthenticationState).User);
+        if (job?.Status != LawnJobStatus.RescheduleRequested || admin is null || worker is null ||
+            !DateOnly.TryParseExact(form["NewDate"].ToString(), "yyyy-MM-dd", out var date) ||
+            date < DateOnly.FromDateTime(DateTime.Today) || date == job.ScheduledDate)
+        {
+            errorMessage = "Choose an active worker and a different date today or later for a pending request.";
+            return;
+        }
+
+        job.StatusUpdates.Add(new JobStatusUpdate
+        {
+            RecordedAt = DateTimeOffset.UtcNow, RecordedBy = admin.FullName,
+            Status = LawnJobStatus.Scheduled,
+            Notes = $"Rescheduled from {job.ScheduledDate:yyyy-MM-dd} to {date:yyyy-MM-dd} with {worker.FullName}."
+        });
+        job.WorkerId = worker.Id;
+        job.ScheduledDate = date;
+        job.Status = LawnJobStatus.Scheduled;
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            errorMessage = "The request changed. Refresh before approving.";
+            return;
+        }
+        Navigation.NavigateTo("/admin/jobs");
     }
 
     // Lets the admin mark a job completed so it can be invoiced (GLC-9)

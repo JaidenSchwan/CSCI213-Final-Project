@@ -6,6 +6,7 @@ namespace Final_Project.Data;
 
 public sealed class ApplicationUser : IdentityUser
 {
+    public bool IsDisabled { get; set; }
     public string FullName { get; set; } = "";
     public string ServiceAddress { get; set; } = "";
 }
@@ -106,7 +107,17 @@ public sealed class JobStatusUpdate
     public string? Notes { get; set; }
 }
 
-public enum LawnJobStatus { Scheduled, InProgress, Completed, Cancelled }
+public enum LawnJobStatus { Scheduled, InProgress, Completed, Cancelled, RescheduleRequested }
+
+public static class JobStatusLabels
+{
+    public static string DisplayName(this LawnJobStatus status) => status switch
+    {
+        LawnJobStatus.InProgress => "In progress",
+        LawnJobStatus.RescheduleRequested => "Reschedule requested",
+        _ => status.ToString()
+    };
+}
 
 public sealed class JobConditionReport
 {

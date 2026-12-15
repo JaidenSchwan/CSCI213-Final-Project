@@ -28,7 +28,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/account/access-denied";
 });
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
-    options.ValidationInterval = TimeSpan.FromMinutes(5));
+    options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddScoped<PasswordResetMail>();
 
 var app = builder.Build();

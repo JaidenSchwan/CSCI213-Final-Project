@@ -14,7 +14,7 @@
         <dt>Service</dt><dd>@job.ServiceName</dd>
         <dt>Scheduled date</dt><dd>@job.ScheduledDate.ToString("D")</dd>
         <dt>Service address</dt><dd>@job.ServiceAddress</dd>
-        <dt>Status</dt><dd>@(job.Status == LawnJobStatus.InProgress ? "In progress" : job.Status.ToString())</dd>
+        <dt>Status</dt><dd>@job.Status.DisplayName()</dd>
         <dt>Property type</dt><dd>@(job.ServiceRequest.PropertyType ?? "Unspecified")</dd>
         @if (!string.IsNullOrWhiteSpace(job.ServiceRequest.Notes))
         {
@@ -41,9 +41,10 @@
                 {
                     <option value="InProgress">In progress</option>
                 }
+                <option value="RescheduleRequested">Unable to complete — request rescheduling</option>
                 <option value="Completed">Completed</option>
             </InputSelect>
-            <label for="job-notes" class="form-label">Work notes (required for completion)</label>
+            <label for="job-notes" class="form-label">Work notes (required for completion or rescheduling)</label>
             <InputTextArea id="job-notes" class="form-control mb-3" maxlength="1000" @bind-Value="Progress.Notes" />
             <button class="btn btn-primary" type="submit">Save status</button>
         </EditForm>
@@ -54,7 +55,7 @@
         <ul>
             @foreach (var update in job.StatusUpdates)
             {
-                <li>@update.RecordedAt.ToLocalTime().ToString("g") — @update.RecordedBy · @update.Status @update.Notes</li>
+                <li>@update.RecordedAt.ToLocalTime().ToString("g") — @update.RecordedBy · @update.Status.DisplayName() @update.Notes</li>
             }
         </ul>
     }
@@ -159,7 +160,7 @@
         }
 
         if (assigned.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress &&
-            (Progress.Status == LawnJobStatus.Completed ||
+            (Progress.Status is LawnJobStatus.Completed or LawnJobStatus.RescheduleRequested ||
                 (Progress.Status == LawnJobStatus.InProgress && assigned.Status == LawnJobStatus.Scheduled)))
         {
             assigned.Status = Progress.Status.Value;
@@ -188,6 +189,8 @@
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            if (Status == LawnJobStatus.RescheduleRequested && string.IsNullOrWhiteSpace(Notes))
+                yield return new ValidationResult("Explain why the job needs rescheduling.");
             if (Status == LawnJobStatus.Completed && string.IsNullOrWhiteSpace(Notes))
             {
                 yield return new ValidationResult("Enter work notes before completing the job.");

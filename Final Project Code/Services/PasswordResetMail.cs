@@ -21,7 +21,7 @@ internal sealed class PasswordResetMail(
     public async Task SendAsync(string email)
     {
         var user = await users.FindByEmailAsync(email.Trim());
-        if (user?.Email is null)
+        if (user?.Email is null || user.IsDisabled)
         {
             return;
         }

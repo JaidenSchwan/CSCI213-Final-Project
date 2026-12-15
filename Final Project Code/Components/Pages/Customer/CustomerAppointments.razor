@@ -41,9 +41,7 @@ else
                         <td>@appointment.ScheduledDate.ToString("d")</td>
                         <td>@appointment.ServiceAddress</td>
                         <td>
-                            @(appointment.Status == LawnJobStatus.InProgress
-                                ? "In Progress"
-                                : appointment.Status.ToString())
+                            @appointment.Status.DisplayName()
                         </td>
                     </tr>
                 }
