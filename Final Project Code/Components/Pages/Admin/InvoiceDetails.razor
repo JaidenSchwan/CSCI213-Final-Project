@@ -17,11 +17,11 @@ else
 {
     <h1>Invoice #@invoice.Id</h1>
 
-    @if (Changed)
+    @if (Changed && HttpMethods.IsGet(HttpContext.Request.Method))
     {
         <p class="alert alert-warning" role="alert">The balance changed. Review the latest payment before trying again.</p>
     }
-    @if (Paid)
+    @if (Paid && HttpMethods.IsGet(HttpContext.Request.Method))
     {
         <p class="alert alert-success" role="status">Payment recorded.</p>
     }
@@ -62,6 +62,7 @@ else
 }
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromForm(FormName = "record-payment")] private PaymentInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Changed { get; set; }

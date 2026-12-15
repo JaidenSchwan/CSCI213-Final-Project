@@ -9,11 +9,11 @@
 <PageTitle>Manage accounts</PageTitle>
 <h1>Manage accounts</h1>
 
-@if (Created)
+@if (Created && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Account created.</p>
 }
-@if (Saved)
+@if (Saved && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Account updated.</p>
 }
@@ -92,6 +92,7 @@
 </EditForm>
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [SupplyParameterFromForm(FormName = "create-account")] private CreateInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Created { get; set; }
     [SupplyParameterFromQuery] private bool Saved { get; set; }

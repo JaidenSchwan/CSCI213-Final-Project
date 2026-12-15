@@ -27,6 +27,10 @@
     @if (job.Status is LawnJobStatus.Scheduled or LawnJobStatus.InProgress)
     {
         <h2>Update job status</h2>
+        @if (statusError is not null)
+        {
+            <p class="alert alert-danger" role="alert">@statusError</p>
+        }
         <EditForm Model="Progress" FormName="job-progress" OnValidSubmit="UpdateStatusAsync">
             <DataAnnotationsValidator />
             <ValidationSummary />
@@ -86,6 +90,7 @@
     [SupplyParameterFromForm(FormName = "condition-report")] private ConditionInput Input { get; set; } = null!;
 
     private LawnJob? job;
+    private string? statusError;
     private string? workerId;
 
     protected override async Task OnParametersSetAsync()
@@ -167,6 +172,11 @@
             });
             await Db.SaveChangesAsync();
             await transaction.CommitAsync();
+        }
+        else
+        {
+            statusError = "Choose a valid next status. The job was not changed.";
+            return;
         }
         Navigation.NavigateTo($"/worker/jobs/{JobId}");
     }

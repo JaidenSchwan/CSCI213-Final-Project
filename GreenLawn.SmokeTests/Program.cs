@@ -67,6 +67,12 @@ try
 
     foreach (var path in new[] { "/admin/jobs", "/admin/services", "/admin/accounts", "/admin/invoices" })
         Check((await office.GetAsync(path)).IsSuccessStatusCode, path);
+    var addedService = await Form(office, "/admin/services", new()
+    {
+        ["Input.Name"] = "Demo edging", ["Input.Description"] = "Edge front walk", ["Input.Price"] = "45.00"
+    });
+    Check(IsRedirect(addedService, "/admin/services?added=true") &&
+        (await office.GetStringAsync("/admin/services")).Contains("Demo edging"), "admin creates service");
     var accountResult = await Form(office, "/admin/accounts", new()
     {
         ["Input.Role"] = "Worker",
@@ -124,6 +130,12 @@ try
     Check(IsRedirect(await Form(field, pathToJob, new() { ["Input.Description"] = "Clovers by the fence" }), pathToJob), "submit report");
     Check((await office.GetStringAsync("/admin/jobs")).Contains("Clovers by the fence"), "admin sees report");
     Check(IsRedirect(await Form(field, pathToJob, new() { ["Progress.Status"] = "InProgress" }), pathToJob), "worker starts job");
+    var invalidStatus = await Form(field, pathToJob, new() { ["Progress.Status"] = "Scheduled" });
+    Check((await invalidStatus.Content.ReadAsStringAsync()).Contains("Choose a valid next status") &&
+        (await db.LawnJobs.AsNoTracking().SingleAsync()).Status == LawnJobStatus.InProgress, "invalid transition rejected");
+    var noProof = await Form(office, "/admin/jobs", new() { ["JobId"] = job.Id.ToString(), ["CompletionNotes"] = " " });
+    Check((await noProof.Content.ReadAsStringAsync()).Contains("Enter completion notes") &&
+        (await db.LawnJobs.AsNoTracking().SingleAsync()).Status == LawnJobStatus.InProgress, "administrator proof required");
     var missing = await Form(field, pathToJob, new() { ["Progress.Status"] = "Completed", ["Progress.Notes"] = " " });
     Check((await missing.Content.ReadAsStringAsync()).Contains("Enter work notes"), "completion proof required");
     Check(IsRedirect(await Form(field, pathToJob, new() { ["Progress.Status"] = "Completed", ["Progress.Notes"] = "Mowed and edged" }), pathToJob), "worker finishes");
@@ -140,6 +152,9 @@ try
     Check(!IsRedirect(excess, "?paid=true") && (await db.Invoices.AsNoTracking().SingleAsync()).AmountPaid == 0m, "overpayment rejected");
     Check(IsRedirect(await Form(office, invoicePath, new() { ["Input.Amount"] = "10.00" }), invoicePath + "?paid=true"), "partial payment");
     await Counts(0, 0, 1, 1);
+    var overBalance = await Form(office, invoicePath + "?paid=true", new() { ["Input.Amount"] = "36.00" });
+    var rejected = await overBalance.Content.ReadAsStringAsync();
+    Check(rejected.Contains("more than the balance") && !rejected.Contains("Payment recorded."), "no stale confirmation");
     Check(IsRedirect(await Form(office, invoicePath, new() { ["Input.Amount"] = "35.00" }), invoicePath + "?paid=true"), "remaining balance");
     await Counts(0, 0, 1, 0);
     Check((await portal.GetStringAsync("/customer/invoices")).Contains(">Paid<"), "customer sees payment");
@@ -326,7 +341,8 @@ static async Task<HttpResponseMessage> Form(HttpClient browser, string url, Dict
         Check(encoded.Success, $"form field {key} at {url.Split('?')[0]}");
         fields[key] = WebUtility.HtmlDecode(encoded.Groups[1].Value);
     }
-    if (fields.ContainsKey("Input.Description")) fields["_handler"] = "condition-report";
+    if (fields.ContainsKey("CompletionNotes")) fields["_handler"] = "complete-" + fields["JobId"];
+    if (url.StartsWith("/worker/") && fields.ContainsKey("Input.Description")) fields["_handler"] = "condition-report";
     var result = await browser.PostAsync(target ?? url, new FormUrlEncodedContent(fields));
     if (target is null && (int)result.StatusCode >= 400)
         Console.WriteLine($"POST {url.Split('?')[0]} returned {result.StatusCode}");

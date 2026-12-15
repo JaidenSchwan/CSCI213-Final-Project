@@ -8,7 +8,7 @@
 <PageTitle>Schedule jobs</PageTitle>
 <h1>Schedule jobs</h1>
 
-@if (Scheduled)
+@if (Scheduled && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Job scheduled. It now shows in the worker's job list.</p>
 }
@@ -148,6 +148,9 @@ else
                             {
                                 <form method="post" @formname="@($"complete-{job.Id}")" @onsubmit="() => CompleteAsync(job.Id)">
                                     <AntiforgeryToken />
+                                    <label class="form-label">Completion notes
+                                        <textarea name="CompletionNotes" class="form-control" required maxlength="1000"></textarea>
+                                    </label>
                                     <button class="btn btn-sm btn-outline-success" type="submit">Mark completed</button>
                                 </form>
                             }
@@ -276,6 +279,12 @@ else
     // Lets the admin mark a job completed so it can be invoiced (GLC-9)
     private async Task CompleteAsync(int jobId)
     {
+        var notes = (await HttpContext.Request.ReadFormAsync())["CompletionNotes"].ToString().Trim();
+        if (notes.Length is 0 or > 1000)
+        {
+            errorMessage = "Enter completion notes of up to 1,000 characters.";
+            return;
+        }
         var job = await Db.LawnJobs.FindAsync(jobId);
         if (job is null || job.Status is not (LawnJobStatus.Scheduled or LawnJobStatus.InProgress)) return;
         var admin = await UserManager.GetUserAsync((await AuthenticationState).User);
@@ -283,7 +292,7 @@ else
         job.Status = LawnJobStatus.Completed;
         job.StatusUpdates.Add(new JobStatusUpdate
         {
-            Status = job.Status, RecordedAt = DateTimeOffset.UtcNow, RecordedBy = admin.FullName
+            Status = job.Status, RecordedAt = DateTimeOffset.UtcNow, RecordedBy = admin.FullName, Notes = notes
         });
         try
         {

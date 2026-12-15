@@ -8,7 +8,7 @@
 <PageTitle>Invoices</PageTitle>
 <h1>Invoices</h1>
 
-@if (Created)
+@if (Created && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Invoice created.</p>
 }
@@ -99,6 +99,7 @@ else
 }
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [SupplyParameterFromForm(FormName = "create-invoice")] private CreateInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Created { get; set; }
 
