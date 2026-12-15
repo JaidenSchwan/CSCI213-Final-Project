@@ -1,4 +1,4 @@
-﻿@page "/admin/services"
+@page "/admin/services"
 @attribute [Authorize(Roles = AccountRole.Administrator)]
 @inject ApplicationDbContext Db
 @inject NavigationManager Navigation
@@ -8,11 +8,11 @@
 <PageTitle>Manage services</PageTitle>
 <h1>Manage services</h1>
 
-@if (Added)
+@if (Added && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Service added.</p>
 }
-@if (Saved)
+@if (Saved && HttpMethods.IsGet(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Service updated.</p>
 }
@@ -64,13 +64,15 @@ else
 </EditForm>
 
 @code {
-    [SupplyParameterFromForm(FormName = "add-service")] private ServiceInput Input { get; set; } = new();
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
+    [SupplyParameterFromForm(FormName = "add-service")] private ServiceInput Input { get; set; } = null!;
     [SupplyParameterFromQuery] private bool Added { get; set; }
     [SupplyParameterFromQuery] private bool Saved { get; set; }
     private List<LawnService> services = [];
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         services = await Db.LawnServices.AsNoTracking()
             .OrderByDescending(service => service.IsActive).ThenBy(service => service.Name)
             .ToListAsync();

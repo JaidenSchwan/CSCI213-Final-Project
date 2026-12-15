@@ -1,0 +1,216 @@
+@page "/customer/request"
+@using Final_Project.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.ComponentModel.DataAnnotations
+@attribute [Authorize(Roles = AccountRole.Customer)]
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> Users
+@inject NavigationManager Navigation
+
+@* US-03: Submit service request *@
+
+<PageTitle>Request a Service</PageTitle>
+
+<h1>Request a Service</h1>
+
+<p>Complete the form below to request a lawn care service.</p>
+
+@if (Submitted && !HttpMethods.IsPost(HttpContext.Request.Method))
+{
+    <div class="alert alert-success">
+        Your service request was successfully submitted.
+        Your request is pending scheduling.
+    </div>
+}
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<EditForm Model="Input"
+          FormName="service-request"
+          OnValidSubmit="SubmitRequestAsync">
+
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Lawn Care Service</label>
+
+        <InputSelect class="form-select"
+                     @bind-Value="Input.LawnServiceId">
+
+            <option value="">Select a service</option>
+
+            @foreach (var service in services)
+            {
+                <option value="@service.Id">
+                    @service.Name - @service.Price.ToString("C")
+                </option>
+            }
+
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label for="request-address" class="form-label">Service address</label>
+        <InputText id="request-address" class="form-control" @bind-Value="Input.Address" />
+    </div>
+
+    <div class="mb-3">
+        <label for="property-type" class="form-label">Property Type</label>
+
+        <InputSelect id="property-type" class="form-select"
+                     @bind-Value="Input.PropertyType">
+
+            <option value="">Select property type</option>
+            <option value="Residential">Residential</option>
+            <option value="Commercial">Commercial</option>
+
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Requested Date</label>
+
+        <InputDate class="form-control"
+                   @bind-Value="Input.RequestedDate"
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Additional Notes (Optional)
+        </label>
+
+        <InputTextArea class="form-control"
+                       @bind-Value="Input.Notes"
+                       rows="4"
+                       maxlength="500" />
+    </div>
+
+    <button type="submit" class="btn btn-success">
+        Submit Request
+    </button>
+
+    <a href="/customer/dashboard" class="btn btn-secondary">
+        Back to Dashboard
+    </a>
+
+</EditForm>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState
+        { get; set; } = null!;
+
+    [SupplyParameterFromForm]
+    private RequestInput Input { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    public bool Submitted { get; set; }
+    [SupplyParameterFromQuery] private int? ServiceId { get; set; }
+
+    private List<LawnService> services = [];
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new RequestInput { LawnServiceId = ServiceId };
+
+        if (!HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            var customer = await Users.GetUserAsync((await AuthenticationState).User);
+            Input.Address = customer?.ServiceAddress;
+        }
+
+        // Retrieve active lawn care services.
+        services = await Db.LawnServices
+            .AsNoTracking()
+            .Where(service => service.IsActive)
+            .OrderBy(service => service.Name)
+            .ToListAsync();
+    }
+
+    private async Task SubmitRequestAsync()
+    {
+        // Identify the logged-in customer.
+        var customerId = Users.GetUserId(
+            (await AuthenticationState).User);
+
+        if (customerId is null)
+        {
+            error = "You must be logged in to submit a request.";
+            return;
+        }
+
+        // Reject requested dates in the past.
+        if (Input.RequestedDate is null ||
+            Input.RequestedDate.Value <
+                DateOnly.FromDateTime(DateTime.Today))
+        {
+            error = "Please select a valid date that is not in the past.";
+            return;
+        }
+
+        // Verify that the selected service is available.
+        var service = services.SingleOrDefault(item => item.Id == Input.LawnServiceId);
+        if (service is null)
+        {
+            error = "Please select an available service.";
+            return;
+        }
+
+        // Validate the selected property type.
+        if (Input.PropertyType is not
+            ("Residential" or "Commercial"))
+        {
+            error = "Please select a valid property type.";
+            return;
+        }
+
+        // Create the customer service request.
+        var request = new ServiceRequest
+        {
+            CustomerId = customerId,
+            LawnServiceId = service.Id,
+            ServiceAddress = Input.Address!.Trim(),
+            ServiceName = service.Name,
+            QuotedPrice = service.Price,
+            RequestedDate = Input.RequestedDate,
+            PropertyType = Input.PropertyType,
+            Notes = Input.Notes?.Trim(),
+            IsOpen = true
+        };
+
+        // Save the request to the database.
+        Db.ServiceRequests.Add(request);
+        await Db.SaveChangesAsync();
+
+        Navigation.NavigateTo(
+            "/customer/request?submitted=true");
+    }
+
+    public sealed class RequestInput
+    {
+        [Required(ErrorMessage = "Please select a service.")]
+        public int? LawnServiceId { get; set; }
+
+        [Required(ErrorMessage = "Please select a property type.")]
+        public string PropertyType { get; set; } = "";
+
+        [Required(ErrorMessage = "Please select a requested date.")]
+        public DateOnly? RequestedDate { get; set; }
+
+        [Required(ErrorMessage = "Enter a service address."), StringLength(250)]
+        public string? Address { get; set; }
+
+        [StringLength(500)]
+        public string? Notes { get; set; }
+    }
+}

@@ -1,0 +1,185 @@
+@page "/account/register"
+@attribute [AllowAnonymous]
+@using Microsoft.Data.SqlClient
+@inject UserManager<ApplicationUser> Users
+@inject RoleManager<IdentityRole> Roles
+@inject ApplicationDbContext Db
+@inject NavigationManager Navigation
+
+@* US-01: Register customer account *@
+
+<PageTitle>Register</PageTitle>
+
+<h1>Create Customer Account</h1>
+
+<p>Register to access your account and request lawn care services.</p>
+
+@if (error is not null)
+{
+    <p class="alert alert-danger" role="alert">@error</p>
+}
+
+<EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Full Name</label>
+        <InputText class="form-control"
+                   autocomplete="name"
+                   @bind-Value="Input.FullName" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Email Address</label>
+        <InputText class="form-control"
+                   type="email"
+                   autocomplete="email"
+                   @bind-Value="Input.Email" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Phone Number</label>
+        <InputText class="form-control"
+                   type="tel"
+                   autocomplete="tel"
+                   @bind-Value="Input.Phone" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Service Address</label>
+        <InputText class="form-control"
+                   autocomplete="street-address"
+                   @bind-Value="Input.Address" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input class="form-control"
+                   type="password"
+                   autocomplete="new-password"
+                   name="Input.Password" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Confirm Password</label>
+        <input class="form-control"
+                   type="password"
+                   autocomplete="new-password"
+                   name="Input.ConfirmPassword" />
+    </div>
+
+    <button class="btn btn-success" type="submit">
+        Create Account
+    </button>
+</EditForm>
+
+<p class="mt-3">
+    Already have an account?
+    <a href="/account/login">Sign in</a>
+</p>
+
+@code {
+    [SupplyParameterFromForm]
+    private RegisterInput Input { get; set; } = null!;
+
+    private string? error;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+    }
+
+    private async Task RegisterAsync()
+    {
+        var email = Input.Email.Trim();
+
+        // Prevent duplicate email addresses.
+        if (await Users.FindByEmailAsync(email) is not null)
+        {
+            error = "An account with this email already exists.";
+            return;
+        }
+
+        // Ensure the customer role exists.
+        if (!await Roles.RoleExistsAsync(AccountRole.Customer))
+        {
+            var roleResult = await Roles.CreateAsync(
+                new IdentityRole(AccountRole.Customer));
+
+            if (!roleResult.Succeeded)
+            {
+                error = "Unable to complete registration. Please try again.";
+                return;
+            }
+        }
+
+        // Create the customer account.
+        var user = new ApplicationUser
+        {
+            UserName = Guid.NewGuid().ToString("N"),
+            FullName = Input.FullName.Trim(),
+            Email = email,
+            PhoneNumber = Input.Phone.Trim(),
+            ServiceAddress = Input.Address.Trim()
+        };
+
+        await using var transaction =
+            await Db.Database.BeginTransactionAsync();
+
+        try
+        {
+            var result = await Users.CreateAsync(user, Input.Password);
+
+            if (!result.Succeeded)
+            {
+                error = string.Join(" ",
+                    result.Errors.Select(item => item.Description));
+                return;
+            }
+
+            // Assign only the customer role.
+            var roleResult = await Users.AddToRoleAsync(
+                user, AccountRole.Customer);
+
+            if (!roleResult.Succeeded)
+            {
+                error = "Unable to complete registration. Please try again.";
+                return;
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException ex)
+            when (ex.InnerException is SqlException
+            { Number: 2601 or 2627 })
+        {
+            error = "An account with this email already exists.";
+            return;
+        }
+
+        Navigation.NavigateTo("/account/login");
+    }
+
+    public sealed class RegisterInput
+    {
+        [Required, StringLength(100)]
+        public string FullName { get; set; } = "";
+
+        [Required, EmailAddress, StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Required, Phone, StringLength(40)]
+        public string Phone { get; set; } = "";
+
+        [Required, StringLength(250)]
+        public string Address { get; set; } = "";
+
+        [Required, StringLength(256)]
+        public string Password { get; set; } = "";
+
+        [Required, Compare(nameof(Password),
+            ErrorMessage = "Passwords do not match.")]
+        public string ConfirmPassword { get; set; } = "";
+    }
+}

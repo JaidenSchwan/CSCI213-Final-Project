@@ -6,6 +6,7 @@ namespace Final_Project.Data;
 
 public sealed class ApplicationUser : IdentityUser
 {
+    public bool IsDisabled { get; set; }
     public string FullName { get; set; } = "";
     public string ServiceAddress { get; set; } = "";
 }
@@ -26,7 +27,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<LawnJob> LawnJobs => Set<LawnJob>();
     public DbSet<JobConditionReport> JobConditionReports => Set<JobConditionReport>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
-    public DbSet<LawnService> LawnServices => Set<LawnService>(); 
+    public DbSet<LawnService> LawnServices => Set<LawnService>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -41,14 +43,38 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasForeignKey(job => job.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<JobConditionReport>().HasOne(report => report.Worker).WithMany()
             .HasForeignKey(report => report.WorkerId).OnDelete(DeleteBehavior.Restrict);
-        builder.Entity<LawnService>().HasData(LawnService.StartingServices);   // new
-
+        builder.Entity<LawnService>().HasData(LawnService.StartingServices);
     }
 }
 
 public sealed class ServiceRequest
 {
     public int Id { get; set; }
+
+    public string? CustomerId { get; set; }
+    public ApplicationUser? Customer { get; set; }
+
+    public int? LawnServiceId { get; set; }
+    public LawnService? LawnService { get; set; }
+
+    public DateOnly? RequestedDate { get; set; }
+
+    public string? PropertyType { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(500)]
+    public string? Notes { get; set; }
+
+    // Keep the original quote and location even if the catalog or profile changes.
+    [System.ComponentModel.DataAnnotations.MaxLength(250)]
+    public string? ServiceAddress { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(100)]
+    public string? ServiceName { get; set; }
+
+    [Precision(10, 2)]
+    public decimal? QuotedPrice { get; set; }
+
+    [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
     public bool IsOpen { get; set; } = true;
 }
 
@@ -62,13 +88,36 @@ public sealed class LawnJob
     public string ServiceName { get; set; } = "";
     public string ServiceAddress { get; set; } = "";
     public DateOnly ScheduledDate { get; set; }
+    [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
     public LawnJobStatus Status { get; set; } = LawnJobStatus.Scheduled;
     public int ServiceRequestId { get; set; }
     public ServiceRequest ServiceRequest { get; set; } = null!;
     public List<JobConditionReport> ConditionReports { get; set; } = [];
+    public List<JobStatusUpdate> StatusUpdates { get; set; } = [];
 }
 
-public enum LawnJobStatus { Scheduled, InProgress, Completed, Cancelled }
+public sealed class JobStatusUpdate
+{
+    public int Id { get; set; }
+    public int LawnJobId { get; set; }
+    public LawnJobStatus Status { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+    public string RecordedBy { get; set; } = "";
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+    public string? Notes { get; set; }
+}
+
+public enum LawnJobStatus { Scheduled, InProgress, Completed, Cancelled, RescheduleRequested }
+
+public static class JobStatusLabels
+{
+    public static string DisplayName(this LawnJobStatus status) => status switch
+    {
+        LawnJobStatus.InProgress => "In progress",
+        LawnJobStatus.RescheduleRequested => "Reschedule requested",
+        _ => status.ToString()
+    };
+}
 
 public sealed class JobConditionReport
 {
@@ -93,6 +142,7 @@ public sealed class Invoice
     public decimal Amount { get; set; }
 
     [Precision(10, 2)]
+    [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
     public decimal AmountPaid { get; set; }
 
     public DateOnly IssuedDate { get; set; }

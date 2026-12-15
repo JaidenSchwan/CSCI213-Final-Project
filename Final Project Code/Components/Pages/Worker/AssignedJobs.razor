@@ -23,7 +23,7 @@ else
                         <td><a href="@($"/worker/jobs/{job.Id}")">@job.ServiceName</a></td>
                         <td>@job.ScheduledDate.ToString("d")</td>
                         <td>@job.ServiceAddress</td>
-                        <td>@(job.Status == LawnJobStatus.InProgress ? "In progress" : job.Status.ToString())</td>
+                        <td>@job.Status.DisplayName()</td>
                     </tr>
                 }
             </tbody>

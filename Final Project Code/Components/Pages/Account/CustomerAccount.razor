@@ -7,7 +7,7 @@
 
 <PageTitle>My account</PageTitle>
 <h1>My account</h1>
-@if (Saved)
+@if (Saved && !HttpMethods.IsPost(HttpContext.Request.Method))
 {
     <p class="alert alert-success" role="status">Account information saved.</p>
 }
@@ -38,13 +38,14 @@
         </div>
         <div class="mb-3">
             <label for="profile-password" class="form-label">Current password (required when changing email)</label>
-            <InputText id="profile-password" type="password" class="form-control" autocomplete="current-password" @bind-Value="Input.CurrentPassword" />
+            <input id="profile-password" type="password" class="form-control" autocomplete="current-password" name="Input.CurrentPassword" />
         </div>
         <button class="btn btn-primary" type="submit">Save account information</button>
     </EditForm>
 }
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = null!;
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
     [SupplyParameterFromForm] private ProfileInput? Input { get; set; }
     [SupplyParameterFromQuery] private bool Saved { get; set; }
@@ -123,7 +124,7 @@
         public string FullName { get; set; } = "";
         [Required, EmailAddress, StringLength(256)]
         public string Email { get; set; } = "";
-        [Phone, StringLength(40)]
+        [Required, Phone, StringLength(40)]
         public string? Phone { get; set; }
         [Required, StringLength(250)]
         public string Address { get; set; } = "";
