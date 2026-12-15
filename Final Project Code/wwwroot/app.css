@@ -76,10 +76,27 @@ h1:focus {
     color-scheme: light;
 }
 
+[data-bs-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: var(--bs-body-bg);
+    --ink: #eef5ef;
+    --muted: #b8caba;
+    --line: #43564a;
+    --panel: #1c2b23;
+    --theme-link: #9adbaa;
+    --theme-hover: #d0f5cd;
+    --bs-body-bg: #111c16;
+    --bs-body-color: var(--ink);
+    --bs-border-color: var(--line);
+    --bs-tertiary-bg: #293d31;
+    --bs-danger-rgb: 255, 144, 139;
+    --bs-success-rgb: 137, 220, 161;
+}
+
 html,
 body {
     min-height: 100%;
-    background: #f0f2ed;
+    background: var(--page-bg, #f0f2ed);
     color: var(--ink);
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     line-height: 1.6;
@@ -220,7 +237,7 @@ textarea.form-control {
 
 .table-responsive {
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--panel);
 }
 
 .table {
@@ -353,7 +370,7 @@ textarea.form-control {
     padding: 23px;
     border: 1px solid var(--line);
     border-top: 4px solid #98a88f;
-    background: #fff;
+    background: var(--panel);
 }
 
 .portal-card:nth-child(2) {
@@ -400,6 +417,64 @@ textarea.form-control {
 
 .portal-card a span {
     margin-left: 4px;
+}
+
+[data-bs-theme="dark"] :is(h1, h2, h3, h4, .form-label, .table thead th) {
+    color: var(--ink);
+}
+
+[data-bs-theme="dark"] :is(p, .hero-description, .portal-number, .eyebrow) {
+    color: var(--muted);
+}
+
+[data-bs-theme="dark"] :is(a:not(.btn), .btn-link):not(.nav-link, .navbar-brand) {
+    color: var(--theme-link);
+}
+
+[data-bs-theme="dark"] :is(a:not(.btn), .btn-link):not(.nav-link, .navbar-brand):hover {
+    color: var(--theme-hover);
+}
+
+[data-bs-theme="dark"] :is(.home-hero, .table thead th) {
+    background: var(--bs-tertiary-bg);
+    border-color: var(--line);
+}
+
+[data-bs-theme="dark"] .table {
+    --bs-table-bg: var(--panel);
+}
+
+[data-bs-theme="dark"] .table tbody tr:nth-child(even) {
+    --bs-table-bg: #223429;
+    background: var(--bs-table-bg);
+}
+
+[data-bs-theme="dark"] :is(.form-control, .form-select) {
+    background-color: var(--bs-body-bg);
+    border-color: #70897a;
+}
+
+[data-bs-theme="dark"] :is(.validation-summary-errors, .validation-message) {
+    color: var(--bs-danger-text-emphasis);
+}
+
+[data-bs-theme="dark"] .btn-primary {
+    background-color: #366e47;
+    border-color: #78ad85;
+}
+
+[data-bs-theme="dark"] .btn-primary:hover {
+    background-color: #407e52;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+    --bs-btn-color: #99c8ff;
+    --bs-btn-border-color: #78abe6;
+}
+
+[data-bs-theme="dark"] .btn-outline-success {
+    --bs-btn-color: #98e0ab;
+    --bs-btn-border-color: #76bc8a;
 }
 
 @media (max-width: 760px) {
